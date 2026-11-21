@@ -1,10 +1,21 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { Compass, Terminal, RotateCcw, ArrowUpRight, Orbit } from 'lucide-react';
 import { GEMINI_CONFIG } from './config/geminiConfig';
 import StarfieldCanvas from './components/StarfieldCanvas';
 import LandingHero from './components/LandingHero';
-import AsterPage from './pages/AsterPage';
-import ViiklyPage from './pages/ViiklyPage';
+
+const preloadAster = () => import('./pages/AsterPage');
+const preloadViikly = () => import('./pages/ViiklyPage');
+const AsterPage = lazy(preloadAster);
+const ViiklyPage = lazy(preloadViikly);
+
+function PageFallback() {
+  return (
+    <div className="min-h-[100dvh] w-full bg-[#060512] flex items-center justify-center text-xs font-mono-tech tracking-[0.25em] text-purple-300/70">
+      <span className="animate-pulse">✦ WARPING TO SECTOR...</span>
+    </div>
+  );
+}
 
 const KNOWN_ROUTES = ['/', '/aster', '/viikly'];
 const normalizePath = (p) => {
@@ -22,8 +33,8 @@ export default function App() {
   const [warpingTo, setWarpingTo] = useState(null); // 曲率跃迁过场状态
   const [stage, setStage] = useState('idle');
   const [selectedCore, setSelectedCore] = useState(null);
-  const [parallax, setParallax] = useState({ x: 0, y: 0 });
 
+  const hubRef = useRef(null);
   const routeRef = useRef(route);
   useEffect(() => {
     routeRef.current = route;
@@ -137,23 +148,39 @@ export default function App() {
 
   useEffect(() => {
     if (route !== '/') return;
+    let parallaxRaf = 0;
+    const setHubParallax = (x, y) => {
+      hubRef.current?.style.setProperty('--parallax-x', x);
+      hubRef.current?.style.setProperty('--parallax-y', y);
+    };
     const onMove = (e) => {
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       const nx = (clientX / window.innerWidth - 0.5) * 2;
       const ny = (clientY / window.innerHeight - 0.5) * 2;
       mouseRef.current = { x: clientX, y: clientY, active: true, nx, ny };
-      setParallax({ x: nx * -14, y: ny * -14 });
+      if (stageRef.current !== 'core' && !parallaxRaf) {
+        parallaxRaf = requestAnimationFrame(() => {
+          parallaxRaf = 0;
+          const cur = mouseRef.current;
+          setHubParallax(`${(cur.nx * 3.5).toFixed(2)}px`, `${(cur.ny * 3.5).toFixed(2)}px`);
+        });
+      }
     };
     const onLeave = () => {
       mouseRef.current.active = false;
-      setParallax({ x: 0, y: 0 });
+      if (parallaxRaf) {
+        cancelAnimationFrame(parallaxRaf);
+        parallaxRaf = 0;
+      }
+      setHubParallax('0px', '0px');
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('touchmove', onMove, { passive: true });
     window.addEventListener('mouseleave', onLeave);
     window.addEventListener('touchend', onLeave);
     return () => {
+      if (parallaxRaf) cancelAnimationFrame(parallaxRaf);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('mouseleave', onLeave);
@@ -205,10 +232,12 @@ export default function App() {
   if (route === '/aster') {
     return (
       <div className={`transition-opacity duration-300 ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
-        <AsterPage
-          onBack={() => handleBackToHub('aster')}
-          onSwitchToViikly={() => navigateToPage('/viikly')}
-        />
+        <Suspense fallback={<PageFallback />}>
+          <AsterPage
+            onBack={() => handleBackToHub('aster')}
+            onSwitchToViikly={() => navigateToPage('/viikly')}
+          />
+        </Suspense>
       </div>
     );
   }
@@ -216,10 +245,12 @@ export default function App() {
   if (route === '/viikly') {
     return (
       <div className={`transition-opacity duration-300 ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
-        <ViiklyPage
-          onBack={() => handleBackToHub('viikly')}
-          onSwitchToAster={() => navigateToPage('/aster')}
-        />
+        <Suspense fallback={<PageFallback />}>
+          <ViiklyPage
+            onBack={() => handleBackToHub('viikly')}
+            onSwitchToAster={() => navigateToPage('/aster')}
+          />
+        </Suspense>
       </div>
     );
   }
@@ -227,6 +258,7 @@ export default function App() {
   // ==================== 首页双子星轨总枢纽 ('/') ====================
   return (
     <div
+      ref={hubRef}
       className={`relative h-[100dvh] w-full bg-[#060512] text-slate-100 overflow-hidden select-none transition-all duration-400 ${
         warpingTo
           ? 'scale-[1.65] opacity-0 blur-md brightness-200'
@@ -258,7 +290,7 @@ export default function App() {
       </nav>
 
       {stage !== 'core' ? (
-        <LandingHero parallax={parallax} stage={stage} onEnter={triggerEnter} />
+        <LandingHero stage={stage} onEnter={triggerEnter} />
       ) : (
         <section className="relative z-10 flex flex-col justify-between min-h-[calc(100dvh-72px)] sm:min-h-[calc(100dvh-88px)] max-w-6xl mx-auto px-4 sm:px-10 pb-5 sm:pb-8 pointer-events-none animate-[fadeIn_0.7s_ease-out]">
           {/* 顶部参考系状态切换胶囊 */}
@@ -362,6 +394,7 @@ export default function App() {
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6 text-left">
                   <div
+                    onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
                     className="p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 transition cursor-pointer"
                   >
@@ -369,6 +402,7 @@ export default function App() {
                     <div className="text-xs font-medium text-white">立绘图鉴与星际手记</div>
                   </div>
                   <div
+                    onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
                     className="p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 transition cursor-pointer"
                   >
@@ -385,6 +419,7 @@ export default function App() {
                     ← 返回自由视野
                   </button>
                   <button
+                    onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
                     className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-purple-500/30 hover:bg-purple-500/45 border border-purple-300/50 text-xs text-white tracking-widest transition shadow-[0_0_25px_rgba(168,85,247,0.35)] cursor-pointer"
                   >
@@ -426,6 +461,7 @@ export default function App() {
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6 text-left">
                   <div
+                    onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
                     className="p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 transition cursor-pointer"
                   >
@@ -433,6 +469,7 @@ export default function App() {
                     <div className="text-xs font-medium text-white">机器人控制与仿真</div>
                   </div>
                   <div
+                    onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
                     className="p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 transition cursor-pointer"
                   >
@@ -449,6 +486,7 @@ export default function App() {
                     ← 返回自由视野
                   </button>
                   <button
+                    onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
                     className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-amber-400/25 hover:bg-amber-400/40 border border-amber-300/60 text-xs text-white tracking-widest transition shadow-[0_0_25px_rgba(252,211,77,0.3)] cursor-pointer"
                   >

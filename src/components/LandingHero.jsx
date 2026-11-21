@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { GEMINI_CONFIG } from '../config/geminiConfig';
 
-export default function LandingHero({ parallax, stage, onEnter }) {
+export default function LandingHero({ stage, onEnter }) {
   // stage: 'idle' | 'shooting' | 'collapse' | 'burst'
   const [btnOffset, setBtnOffset] = useState({ x: 0, y: 0 });
   const [eggIndex, setEggIndex] = useState(0);
@@ -72,7 +72,7 @@ export default function LandingHero({ parallax, stage, onEnter }) {
 
       {/* Ma Shan Zheng 大标题 */}
       <h1
-        style={{ transform: `translate(${parallax.x * -0.25}px, ${parallax.y * -0.25}px)` }}
+        style={{ transform: 'translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0)' }}
         className="animate-reveal-2 font-serif-title text-4xl sm:text-6xl md:text-7xl tracking-[0.08em] pl-[0.08em] mb-7 leading-tight bg-gradient-to-b from-white via-purple-100 to-purple-300/80 bg-clip-text text-transparent drop-shadow-[0_0_35px_rgba(168,85,247,0.28)] transition-transform duration-200 ease-out"
       >
         {GEMINI_CONFIG.heroTitle}

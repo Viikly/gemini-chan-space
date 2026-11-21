@@ -1,4 +1,47 @@
 import { useEffect, useRef } from 'react';
+import { prefersReducedMotion } from '../utils/deviceCapability';
+
+function createMouseGlowSprite() {
+  const size = 256;
+  const half = size / 2;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const octx = off.getContext('2d');
+
+  const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, 'rgba(168, 85, 247, 0.17)');
+  grad.addColorStop(0.5, 'rgba(99, 102, 241, 0.06)');
+  grad.addColorStop(1, 'rgba(6, 5, 18, 0)');
+  octx.fillStyle = grad;
+  octx.fillRect(0, 0, size, size);
+  return off;
+}
+
+function createStreakSprite(rgb) {
+  const w = 128;
+  const h = 16;
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext('2d');
+
+  const grad = octx.createLinearGradient(0, 8, w, 8);
+  grad.addColorStop(0, `rgba(${rgb}, 0.92)`);
+  grad.addColorStop(0.35, `rgba(${rgb}, 0.35)`);
+  grad.addColorStop(1, `rgba(${rgb}, 0)`);
+
+  octx.fillStyle = grad;
+  octx.beginPath();
+  octx.moveTo(4, 4);
+  octx.lineTo(w - 4, 4);
+  octx.arc(w - 4, 8, 4, -Math.PI / 2, Math.PI / 2);
+  octx.lineTo(4, 12);
+  octx.arc(4, 8, 4, Math.PI / 2, -Math.PI / 2);
+  octx.closePath();
+  octx.fill();
+  return off;
+}
 
 function createSoftStarSprite(rgb, withSpikes = false) {
   const size = 128;
@@ -77,7 +120,8 @@ export default function StarfieldCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    let animId;
+    const reducedMotion = prefersReducedMotion();
+    let animId = null;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -97,6 +141,10 @@ export default function StarfieldCanvas({
       purpleStar: createSoftStarSprite('192, 132, 252', true),
       goldStar: createSoftStarSprite('253, 224, 71', true),
       whiteStar: createSoftStarSprite('255, 255, 255', true),
+      mouseGlow: createMouseGlowSprite(),
+      whiteStreak: createStreakSprite('255, 255, 255'),
+      goldStreak: createStreakSprite('253, 224, 71'),
+      purpleStreak: createStreakSprite('192, 132, 252'),
     };
 
     const colors = ['167, 139, 250', '129, 140, 248', '252, 211, 77', '244, 114, 182'];
@@ -129,6 +177,15 @@ export default function StarfieldCanvas({
     let collapseSpawned = false;
     let prevStage = stageRef.current;
     let lastFrameTime = performance.now();
+    let trailEmitAccum = 0;
+
+    let lastCursor = 'default';
+    const setCursor = (next) => {
+      if (next !== lastCursor) {
+        lastCursor = next;
+        document.body.style.cursor = next;
+      }
+    };
 
     let weightA = 0;
     let weightB = 0;
@@ -186,11 +243,15 @@ export default function StarfieldCanvas({
     window.addEventListener('pointerdown', onPointerDown);
 
     const render = (now) => {
+      const rawDelta = now - lastFrameTime;
       // 防切后台折线保护：如果切走标签页超过 200ms 再回来，自动清空拖尾历史重新起笔
-      if (now - lastFrameTime > 200) {
+      if (rawDelta > 200) {
         relHistory = [];
       }
       lastFrameTime = now;
+      const dt = Math.min(Math.max(rawDelta, 0), 50) * 0.001;
+      const step = dt * 60;
+      const lerpFactor = (r) => 1 - Math.pow(1 - r, step);
 
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -218,14 +279,9 @@ export default function StarfieldCanvas({
       }
       prevStage = curStage;
 
-      // 1. 鼠标柔和深空星云光晕
+      // 1. 鼠标柔和深空星云光晕（预渲染离屏精灵绘制）
       if (mActive) {
-        const mGrad = ctx.createRadialGradient(mx, my, 0, mx, my, 270);
-        mGrad.addColorStop(0, 'rgba(168, 85, 247, 0.17)');
-        mGrad.addColorStop(0.5, 'rgba(99, 102, 241, 0.06)');
-        mGrad.addColorStop(1, 'rgba(6, 5, 18, 0)');
-        ctx.fillStyle = mGrad;
-        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(sprites.mouseGlow, mx - 270, my - 270, 540, 540);
       }
 
       // ==========================================================
@@ -233,6 +289,10 @@ export default function StarfieldCanvas({
       // ==========================================================
       const isPostShooting = curStage === 'collapse' || curStage === 'burst' || curStage === 'core';
       const isPostBurst = curStage === 'burst' || curStage === 'core';
+      if (!isPostBurst) {
+        setCursor('default');
+        starScreenPos.hovered = null;
+      }
 
       const targetShiftX = isMobile
         ? 0
@@ -243,11 +303,16 @@ export default function StarfieldCanvas({
         : 0;
       const targetShiftY = isMobile && selectedCore ? -h * 0.20 : 0;
 
-      anchorShiftX += (targetShiftX - anchorShiftX) * 0.07;
-      anchorShiftY += (targetShiftY - anchorShiftY) * 0.07;
+      const shiftLerp = lerpFactor(0.07);
+      anchorShiftX += (targetShiftX - anchorShiftX) * shiftLerp;
+      anchorShiftY += (targetShiftY - anchorShiftY) * shiftLerp;
 
       const originX = cx + anchorShiftX + nx * -12;
       const originY = cy + anchorShiftY + ny * -12;
+
+      let curBaseDx = 0;
+      let curBaseDy = 0;
+      let curNormZ = 0;
 
       if (isPostBurst) {
         const postSec = (now - timingRef.current.burstStart) * 0.001;
@@ -287,12 +352,15 @@ export default function StarfieldCanvas({
 
         const targetWA = selectedCore === 'aster' ? 1 : 0;
         const targetWB = selectedCore === 'viikly' ? 1 : 0;
-        weightA += (targetWA - weightA) * 0.08;
-        weightB += (targetWB - weightB) * 0.08;
+        const weightLerp = lerpFactor(0.08);
+        weightA += (targetWA - weightA) * weightLerp;
+        weightB += (targetWB - weightB) * weightLerp;
 
         const unfold = 1 - Math.exp(-postSec * 1.8);
         const e = 0.72;
-        const M = postSec * 2.05;
+        const orbRate = reducedMotion ? 0.45 : 2.05;
+        const precRate = reducedMotion ? 0.06 : 0.26;
+        const M = postSec * orbRate;
         let E = M + e * Math.sin(M) + 0.5 * e * e * Math.sin(2 * M);
         for (let iter = 0; iter < 2; iter++) {
           E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
@@ -303,34 +371,49 @@ export default function StarfieldCanvas({
         const orbX = a * (Math.cos(E) - e);
         const orbY = b * Math.sin(E);
 
-        const precession = postSec * 0.26 + 0.35;
+        const precession = postSec * precRate + 0.35;
         const cp = Math.cos(precession), sp = Math.sin(precession);
         const planeX = orbX * cp - orbY * sp;
         const planeZ = orbX * sp + orbY * cp;
 
-        const normZ = Math.max(-1, Math.min(1, planeZ / (a * 1.8 + 1)));
+        curNormZ = Math.max(-1, Math.min(1, planeZ / (a * 1.8 + 1)));
         const tiltAngle = -0.22;
         const cs = Math.cos(tiltAngle), sn = Math.sin(tiltAngle);
 
-        const baseDx = planeX * cs - planeZ * 0.48 * sn;
-        const baseDy = planeX * sn + planeZ * 0.48 * cs;
+        curBaseDx = planeX * cs - planeZ * 0.48 * sn;
+        curBaseDy = planeX * sn + planeZ * 0.48 * cs;
 
-        relHistory.unshift({ dx: baseDx, dy: baseDy, z: normZ });
-        if (relHistory.length > 42) relHistory.pop();
+        if (relHistory.length === 0 || now - relHistory[0].t >= 16) {
+          relHistory.unshift({ dx: curBaseDx, dy: curBaseDy, z: curNormZ, t: now });
+        }
+        while (
+          relHistory.length > 48 ||
+          (relHistory.length > 1 && now - relHistory[relHistory.length - 1].t > 700)
+        ) {
+          relHistory.pop();
+        }
 
         const factorA = (1 - weightA) + 0.65 * weightB;
         const factorB = -(1 - weightB) - 0.65 * weightA;
 
-        const nextAx = originX + baseDx * factorA;
-        const nextAy = originY + baseDy * factorA;
-        const nextBx = originX + baseDx * factorB;
-        const nextBy = originY + baseDy * factorB;
+        const nextAx = originX + curBaseDx * factorA;
+        const nextAy = originY + curBaseDy * factorA;
+        const nextBx = originX + curBaseDx * factorB;
+        const nextBy = originY + curBaseDy * factorB;
 
-        // 记录双星当前瞬时速度向量，用于给靠近的小粒子施加切向引力弹弓甩飞力！
-        starScreenPos.vax = nextAx - starScreenPos.ax;
-        starScreenPos.vay = nextAy - starScreenPos.ay;
-        starScreenPos.vbx = nextBx - starScreenPos.bx;
-        starScreenPos.vby = nextBy - starScreenPos.by;
+        // 记录双星当前归一化每帧速度向量，用于给靠近的小粒子施加切向引力弹弓甩飞力！
+        if (starScreenPos.ax < -500) {
+          starScreenPos.vax = 0;
+          starScreenPos.vay = 0;
+          starScreenPos.vbx = 0;
+          starScreenPos.vby = 0;
+        } else {
+          const invStep = 1 / Math.max(step, 0.001);
+          starScreenPos.vax = (nextAx - starScreenPos.ax) * invStep;
+          starScreenPos.vay = (nextAy - starScreenPos.ay) * invStep;
+          starScreenPos.vbx = (nextBx - starScreenPos.bx) * invStep;
+          starScreenPos.vby = (nextBy - starScreenPos.by) * invStep;
+        }
 
         starScreenPos.ax = nextAx;
         starScreenPos.ay = nextAy;
@@ -341,27 +424,31 @@ export default function StarfieldCanvas({
       // ==========================================================
       // 3. 背景微星群渲染 + 双子星「三体引力捕获与弹弓甩飞」物理引擎！
       // ==========================================================
+      const driftScale = reducedMotion ? 0.25 : 1;
+      const starDrag = Math.pow(0.94, step);
+      const idleHomeLerp = lerpFactor(0.025);
+
       bgStars.forEach((s) => {
         // 基础巡航 + 附加物理冲量 (pvx, pvy)
-        s.x += s.vx + s.pvx;
-        s.y += s.vy + s.pvy;
-        s.pvx *= 0.94; // 空间流体阻尼，让被炸飞或甩飞的粒子优雅减速恢复巡航
-        s.pvy *= 0.94;
+        s.x += (s.vx * driftScale + s.pvx) * step;
+        s.y += (s.vy * driftScale + s.pvy) * step;
+        s.pvx *= starDrag; // 空间流体阻尼，让被炸飞或甩飞的粒子优雅减速恢复巡航
+        s.pvy *= starDrag;
 
         // 首屏 idle 状态下：如果粒子偏离初始均匀分布太远，轻柔拉回锚点（保证退回首屏永远满屏均匀！）
         if (curStage === 'idle') {
           const homeX = s.u * w;
           const homeY = s.v * h;
-          s.x += (homeX - s.x) * 0.025;
-          s.y += (homeY - s.y) * 0.025;
+          s.x += (homeX - s.x) * idleHomeLerp;
+          s.y += (homeY - s.y) * idleHomeLerp;
         }
 
         // 坍缩阶段：向中心奇点猛烈螺旋吸拢
         if (curStage === 'collapse') {
           const dxC = cx - s.x;
           const dyC = cy - s.y;
-          s.x += dxC * 0.055 - dyC * 0.02;
-          s.y += dyC * 0.055 + dxC * 0.02;
+          s.x += (dxC * 0.055 - dyC * 0.02) * step;
+          s.y += (dyC * 0.055 + dxC * 0.02) * step;
         }
 
         let alpha = s.baseAlpha;
@@ -391,7 +478,7 @@ export default function StarfieldCanvas({
 
               if (dist > 44) {
                 // 中远距离 (44px ~ 165px)：受星核万有引力吸引，向星核加速靠拢并产生旋涡切向力
-                const grav = (pullFactor * pullFactor) * 0.42;
+                const grav = (pullFactor * pullFactor) * 0.42 * step;
                 s.pvx += (dx / dist) * grav - (dy / dist) * grav * 0.45;
                 s.pvy += (dy / dist) * grav + (dx / dist) * grav * 0.45;
               } else {
@@ -429,8 +516,8 @@ export default function StarfieldCanvas({
           ctx.strokeStyle = `rgba(${s.color}, ${factor * 0.25})`;
           ctx.lineWidth = 0.7;
           ctx.stroke();
-          s.x += dxM * 0.007 * factor;
-          s.y += dyM * 0.007 * factor;
+          s.x += dxM * 0.007 * factor * step;
+          s.y += dyM * 0.007 * factor * step;
         }
 
         ctx.beginPath();
@@ -443,7 +530,7 @@ export default function StarfieldCanvas({
       // 4. 原位背景星轨
       // ==========================================================
       const targetMorph = isPostShooting ? 1 : 0;
-      morphProgress += (targetMorph - morphProgress) * 0.09;
+      morphProgress += (targetMorph - morphProgress) * lerpFactor(0.09);
 
       const baseR1 = responsiveScale * 0.265;
       const baseR2 = responsiveScale * 0.365;
@@ -543,7 +630,7 @@ export default function StarfieldCanvas({
             streakLen: Math.random() * 130 + 40,
             width: Math.random() * 2.8 + 0.8,
             delay: Math.random() * 0.12,
-            color: i % 3 === 0 ? '255, 255, 255' : i % 2 === 0 ? '253, 224, 71' : '192, 132, 252',
+            sprite: i % 3 === 0 ? sprites.whiteStreak : i % 2 === 0 ? sprites.goldStreak : sprites.purpleStreak,
             hasStarHead: i % 5 === 0,
           }));
         }
@@ -589,22 +676,22 @@ export default function StarfieldCanvas({
           const tx = cx + Math.cos(st.angle) * tailR;
           const ty = cy + Math.sin(st.angle) * tailR;
 
-          const stGrad = ctx.createLinearGradient(hx, hy, tx, ty);
-          stGrad.addColorStop(0, `rgba(${st.color}, 0.92)`);
-          stGrad.addColorStop(0.35, `rgba(${st.color}, 0.35)`);
-          stGrad.addColorStop(1, `rgba(${st.color}, 0)`);
-
-          ctx.beginPath();
-          ctx.moveTo(hx, hy);
-          ctx.lineTo(tx, ty);
-          ctx.strokeStyle = stGrad;
-          ctx.lineWidth = st.width;
-          ctx.lineCap = 'round';
-          ctx.stroke();
+          const sdx = tx - hx;
+          const sdy = ty - hy;
+          const slen = Math.hypot(sdx, sdy);
+          if (slen > 0.5) {
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.translate(hx, hy);
+            ctx.rotate(Math.atan2(sdy, sdx));
+            ctx.drawImage(st.sprite, 0, -st.width * 0.9, slen, st.width * 1.8);
+            ctx.restore();
+          }
 
           if (st.hasStarHead && headR > 25) {
             ctx.globalAlpha = Math.sin(localCp * Math.PI);
             ctx.drawImage(sprites.whiteStar, hx - 14, hy - 14, 28, 28);
+            ctx.globalAlpha = 1;
           }
         });
 
@@ -688,56 +775,76 @@ export default function StarfieldCanvas({
         const starBy = starScreenPos.by;
         const factorA = (1 - weightA) + 0.65 * weightB;
         const factorB = -(1 - weightB) - 0.65 * weightA;
-        const normZ = relHistory[0]?.z || 0;
+        const normZ = curNormZ;
 
         const distMouseA = Math.hypot(mx - starAx, my - starAy);
         const distMouseB = Math.hypot(mx - starBx, my - starBy);
         if (curStage === 'core' && (distMouseA < 60 || distMouseB < 60)) {
-          document.body.style.cursor = 'pointer';
+          setCursor('pointer');
           starScreenPos.hovered = distMouseA <= distMouseB ? 'aster' : 'viikly';
         } else {
-          document.body.style.cursor = 'default';
+          setCursor('default');
           starScreenPos.hovered = null;
         }
 
-        if (Math.random() > 0.25) {
-          particles.push({
-            x: starAx + (Math.random() - 0.5) * 8,
-            y: starAy + (Math.random() - 0.5) * 8,
-            vx: (Math.random() - 0.5) * 0.6,
-            vy: (Math.random() - 0.5) * 0.6,
-            size: Math.random() * 12 + 6,
-            alpha: 0.65,
-            decay: 0.018,
-            drag: 0.98,
-            sprite: sprites.purpleDot,
-          });
-          particles.push({
-            x: starBx + (Math.random() - 0.5) * 8,
-            y: starBy + (Math.random() - 0.5) * 8,
-            vx: (Math.random() - 0.5) * 0.6,
-            vy: (Math.random() - 0.5) * 0.6,
-            size: Math.random() * 12 + 6,
-            alpha: 0.65,
-            decay: 0.018,
-            drag: 0.98,
-            sprite: sprites.goldDot,
-          });
+        if (!reducedMotion) {
+          trailEmitAccum += dt;
+          if (trailEmitAccum >= 0.022) {
+            trailEmitAccum = Math.min(trailEmitAccum % 0.022, 0.022);
+            particles.push({
+              x: starAx + (Math.random() - 0.5) * 8,
+              y: starAy + (Math.random() - 0.5) * 8,
+              vx: (Math.random() - 0.5) * 0.6,
+              vy: (Math.random() - 0.5) * 0.6,
+              size: Math.random() * 12 + 6,
+              alpha: 0.65,
+              decay: 0.018,
+              drag: 0.98,
+              sprite: sprites.purpleDot,
+            });
+            particles.push({
+              x: starBx + (Math.random() - 0.5) * 8,
+              y: starBy + (Math.random() - 0.5) * 8,
+              vx: (Math.random() - 0.5) * 0.6,
+              vy: (Math.random() - 0.5) * 0.6,
+              size: Math.random() * 12 + 6,
+              alpha: 0.65,
+              decay: 0.018,
+              drag: 0.98,
+              sprite: sprites.goldDot,
+            });
+          }
         }
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
 
         const drawFrameTrail = (factor, rgb) => {
-          if (Math.abs(factor) < 0.03) return;
+          if (Math.abs(factor) < 0.03 || relHistory.length === 0) return;
+          const absFactor = Math.min(1, Math.abs(factor));
+          const headX = originX + curBaseDx * factor;
+          const headY = originY + curBaseDy * factor;
+          const first = relHistory[0];
+          const firstX = originX + first.dx * factor;
+          const firstY = originY + first.dy * factor;
+          if (Math.hypot(headX - firstX, headY - firstY) > 0.2) {
+            ctx.beginPath();
+            ctx.moveTo(headX, headY);
+            ctx.lineTo(firstX, firstY);
+            ctx.strokeStyle = `rgba(${rgb}, ${0.68 * absFactor})`;
+            ctx.lineWidth = 7.8;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
           for (let i = 0; i < relHistory.length - 1; i++) {
-            const ratio = 1 - i / relHistory.length;
             const h1 = relHistory[i];
             const h2 = relHistory[i + 1];
+            const ratio = Math.max(0, 1 - (now - h1.t) / 700);
+            if (ratio <= 0.01) continue;
             ctx.beginPath();
             ctx.moveTo(originX + h1.dx * factor, originY + h1.dy * factor);
             ctx.lineTo(originX + h2.dx * factor, originY + h2.dy * factor);
-            ctx.strokeStyle = `rgba(${rgb}, ${Math.pow(ratio, 2.2) * 0.68 * Math.min(1, Math.abs(factor))})`;
+            ctx.strokeStyle = `rgba(${rgb}, ${Math.pow(ratio, 2.2) * 0.68 * absFactor})`;
             ctx.lineWidth = Math.pow(ratio, 1.4) * 7.8;
             ctx.lineCap = 'round';
             ctx.stroke();
@@ -797,35 +904,60 @@ export default function StarfieldCanvas({
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
 
+      const waveAlphaDecay = Math.pow(0.94, step);
       haloWaves = haloWaves.filter((hw) => hw.alpha > 0.008);
       haloWaves.forEach((hw) => {
         drawSoftHaloWave(ctx, hw.x, hw.y, hw.r, hw.thickness, hw.color, hw.alpha, hw.squash, hw.tilt);
-        hw.r += (hw.maxR - hw.r) * hw.speed;
-        hw.alpha *= 0.94;
+        hw.r += (hw.maxR - hw.r) * lerpFactor(hw.speed);
+        hw.alpha *= waveAlphaDecay;
       });
 
       particles = particles.filter((pt) => pt.alpha > 0.015);
       particles.forEach((pt) => {
         ctx.globalAlpha = pt.alpha;
         ctx.drawImage(pt.sprite, pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-        pt.vx *= pt.drag;
-        pt.vy *= pt.drag;
-        pt.alpha -= pt.decay;
+        pt.x += pt.vx * step;
+        pt.y += pt.vy * step;
+        const pd = Math.pow(pt.drag, step);
+        pt.vx *= pd;
+        pt.vy *= pd;
+        pt.alpha -= pt.decay * step;
       });
       ctx.globalAlpha = 1;
 
       ctx.restore();
+      if (document.visibilityState === 'hidden') {
+        animId = null;
+        return;
+      }
       animId = requestAnimationFrame(render);
     };
 
-    animId = requestAnimationFrame(render);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (animId !== null) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
+      } else {
+        lastFrameTime = performance.now();
+        relHistory = [];
+        if (animId === null) {
+          animId = requestAnimationFrame(render);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    if (document.visibilityState !== 'hidden') {
+      animId = requestAnimationFrame(render);
+    }
     return () => {
-      document.body.style.cursor = 'default';
+      setCursor('default');
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointerdown', onPointerDown);
-      cancelAnimationFrame(animId);
+      if (animId !== null) cancelAnimationFrame(animId);
     };
   }, [mouseRef, stageRef, timingRef, selectedCoreRef, onSelectCore]);
 
