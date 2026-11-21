@@ -1,20 +1,40 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Compass, Terminal, RotateCcw, ArrowUpRight, Orbit, Sparkles, X } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Compass, Terminal, RotateCcw, ArrowUpRight, Orbit } from 'lucide-react';
 import { GEMINI_CONFIG } from './config/geminiConfig';
 import StarfieldCanvas from './components/StarfieldCanvas';
 import LandingHero from './components/LandingHero';
+import AsterPage from './pages/AsterPage';
+import ViiklyPage from './pages/ViiklyPage';
+
+const KNOWN_ROUTES = ['/', '/aster', '/viikly'];
+const normalizePath = (p) => {
+  const s = (p || '/').replace(/\/+$/, '') || '/';
+  return KNOWN_ROUTES.includes(s) ? s : '/';
+};
 
 export default function App() {
+  // 真实 URL 路径路由：'/' (星轨总枢纽) | '/aster' (灵感观测台独立页) | '/viikly' (极客造物局独立页)
+  const [route, setRoute] = useState(() => {
+    const p = normalizePath(window.location.pathname);
+    if (p !== window.location.pathname) window.history.replaceState({}, '', p);
+    return p;
+  });
+  const [warpingTo, setWarpingTo] = useState(null); // 曲率跃迁过场状态
   const [stage, setStage] = useState('idle');
   const [selectedCore, setSelectedCore] = useState(null);
-  const [portalNotice, setPortalNotice] = useState(null); // 终端跃迁反馈提示
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
+
+  const routeRef = useRef(route);
+  useEffect(() => {
+    routeRef.current = route;
+  }, [route]);
 
   const stageRef = useRef('idle');
   const selectedCoreRef = useRef(null);
   const mouseRef = useRef({ x: -1000, y: -1000, active: false, nx: 0, ny: 0 });
   const timingRef = useRef({ shootStart: 0, collapseStart: 0, burstStart: 0 });
   const timersRef = useRef([]);
+  const warpTimerRef = useRef(null);
   const touchStartYRef = useRef(null);
 
   const clearTimers = () => {
@@ -25,8 +45,55 @@ export default function App() {
   const handleSelectCore = useCallback((core) => {
     selectedCoreRef.current = core;
     setSelectedCore(core);
-    setPortalNotice(null);
   }, []);
+
+  // 执行曲率跃迁并跳转到独立页面（同步更新浏览器 URL History！）
+  const navigateToPage = useCallback((targetPath) => {
+    if (warpTimerRef.current) return;
+    setWarpingTo(targetPath);
+    warpTimerRef.current = setTimeout(() => {
+      warpTimerRef.current = null;
+      window.history.pushState({}, '', targetPath);
+      setRoute(targetPath);
+      setWarpingTo(null);
+    }, 420);
+  }, []);
+
+  // 从独立子页面返回星轨总枢纽时，直接停留在已唤醒的 core 双子星视野！
+  const handleBackToHub = useCallback((focusCore = null) => {
+    clearTimeout(warpTimerRef.current);
+    warpTimerRef.current = null;
+    setWarpingTo(null);
+    window.history.pushState({}, '', '/');
+    setRoute('/');
+    timingRef.current.burstStart = performance.now() - 5000;
+    stageRef.current = 'core';
+    setStage('core');
+    handleSelectCore(focusCore);
+  }, [handleSelectCore]);
+
+  // 监听浏览器原生后退/前进按钮
+  useEffect(() => {
+    const onPopState = () => {
+      if (warpTimerRef.current) {
+        clearTimeout(warpTimerRef.current);
+        warpTimerRef.current = null;
+        setWarpingTo(null);
+      }
+      const prev = routeRef.current;
+      const path = normalizePath(window.location.pathname);
+      if (path !== window.location.pathname) window.history.replaceState({}, '', path);
+      if (path === '/' && prev !== '/') {
+        timingRef.current.burstStart = performance.now() - 5000;
+        stageRef.current = 'core';
+        setStage('core');
+        handleSelectCore(prev === '/aster' ? 'aster' : prev === '/viikly' ? 'viikly' : null);
+      }
+      setRoute(path);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [handleSelectCore]);
 
   const triggerEnter = useCallback(() => {
     if (stageRef.current !== 'idle') return;
@@ -63,9 +130,13 @@ export default function App() {
     handleSelectCore(null);
   }, [handleSelectCore]);
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(() => () => {
+    clearTimers();
+    clearTimeout(warpTimerRef.current);
+  }, []);
 
   useEffect(() => {
+    if (route !== '/') return;
     const onMove = (e) => {
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
@@ -88,9 +159,10 @@ export default function App() {
       window.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('touchend', onLeave);
     };
-  }, []);
+  }, [route]);
 
   useEffect(() => {
+    if (route !== '/') return;
     const onWheel = (e) => {
       if (stageRef.current === 'idle' && e.deltaY > 40) triggerEnter();
     };
@@ -110,9 +182,7 @@ export default function App() {
         e.preventDefault();
         triggerEnter();
       } else if (stageRef.current === 'core' && e.key === 'Escape') {
-        if (portalNotice) {
-          setPortalNotice(null);
-        } else if (selectedCoreRef.current) {
+        if (selectedCoreRef.current) {
           handleSelectCore(null);
         } else {
           handleReset();
@@ -129,12 +199,40 @@ export default function App() {
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [triggerEnter, handleReset, handleSelectCore, portalNotice]);
+  }, [route, triggerEnter, handleReset, handleSelectCore]);
 
+  // ==================== 独立多页面路由渲染 ====================
+  if (route === '/aster') {
+    return (
+      <div className={`transition-opacity duration-300 ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
+        <AsterPage
+          onBack={() => handleBackToHub('aster')}
+          onSwitchToViikly={() => navigateToPage('/viikly')}
+        />
+      </div>
+    );
+  }
+
+  if (route === '/viikly') {
+    return (
+      <div className={`transition-opacity duration-300 ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
+        <ViiklyPage
+          onBack={() => handleBackToHub('viikly')}
+          onSwitchToAster={() => navigateToPage('/aster')}
+        />
+      </div>
+    );
+  }
+
+  // ==================== 首页双子星轨总枢纽 ('/') ====================
   return (
     <div
-      className={`relative min-h-[100dvh] w-full bg-[#060512] text-slate-100 overflow-hidden select-none transition-transform duration-150 ${
-        stage === 'burst' ? 'scale-[1.035]' : 'scale-100'
+      className={`relative h-[100dvh] w-full bg-[#060512] text-slate-100 overflow-hidden select-none transition-all duration-400 ${
+        warpingTo
+          ? 'scale-[1.65] opacity-0 blur-md brightness-200'
+          : stage === 'burst'
+          ? 'scale-[1.035]'
+          : 'scale-100'
       }`}
     >
       <StarfieldCanvas
@@ -159,24 +257,16 @@ export default function App() {
         </div>
       </nav>
 
-      {/* 跃迁通道轻提示 Toast */}
-      {portalNotice && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-auto flex items-center gap-3 px-5 py-3 rounded-2xl bg-[#120d2b]/90 border border-purple-300/50 backdrop-blur-2xl shadow-[0_0_40px_rgba(168,85,247,0.4)] animate-[fadeIn_0.25s_ease-out]">
-          <Sparkles className="w-4 h-4 text-amber-300 shrink-0 animate-spin" style={{ animationDuration: '6s' }} />
-          <span className="text-xs text-purple-100 tracking-wider">{portalNotice}</span>
-          <button onClick={() => setPortalNotice(null)} className="text-slate-400 hover:text-white cursor-pointer">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
       {stage !== 'core' ? (
         <LandingHero parallax={parallax} stage={stage} onEnter={triggerEnter} />
       ) : (
         <section className="relative z-10 flex flex-col justify-between min-h-[calc(100dvh-72px)] sm:min-h-[calc(100dvh-88px)] max-w-6xl mx-auto px-4 sm:px-10 pb-5 sm:pb-8 pointer-events-none animate-[fadeIn_0.7s_ease-out]">
           {/* 顶部参考系状态切换胶囊 */}
           <div className="flex flex-col items-center gap-2 mt-0.5 pointer-events-auto">
-            <div className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-white/[0.03] border border-purple-400/20 backdrop-blur-xl shadow-[0_0_30px_rgba(168,85,247,0.12)] max-w-full">
+            <div
+              data-ui-layer
+              className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-white/[0.03] border border-purple-400/20 backdrop-blur-xl shadow-[0_0_30px_rgba(168,85,247,0.12)] max-w-full"
+            >
               <button
                 onClick={() => handleSelectCore('aster')}
                 className={`px-2.5 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all cursor-pointer whitespace-nowrap ${
@@ -241,10 +331,11 @@ export default function App() {
               </>
             )}
 
-            {/* 选中紫星 (Aster) */}
+            {/* 选中紫星 (Aster) -> 点击直接曲率跃迁跳转至 /aster 独立长页面！ */}
             {selectedCore === 'aster' && (
               <div
                 key="aster-panel"
+                data-ui-layer
                 className="holo-pop-right pointer-events-auto mx-auto md:ml-auto md:mr-10 mt-44 md:mt-0 w-full max-w-md p-5 sm:p-8 rounded-3xl bg-[#0d0a22]/85 border border-purple-300/50 backdrop-blur-2xl shadow-[0_0_70px_rgba(168,85,247,0.32)] relative overflow-hidden"
               >
                 <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-purple-400 to-amber-300" />
@@ -266,22 +357,22 @@ export default function App() {
                 </div>
 
                 <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed mb-4 sm:mb-6 font-light">
-                  已切换至<strong>「蓝紫星核 · Aster 静止参考系」</strong>喵！看到旁边的香槟金伴星正受本小姐的引力牵引、加速俯冲擦肩又减速远去了吗？这里存放着我们的跨界脑洞、日常碎碎念与 AI 灵感共鸣记录～
+                  已切换至<strong>「蓝紫星核 · Aster 静止参考系」</strong>喵！点击下方跃迁按钮即可直接进入本小姐的独立全屏星域页面（含角色立绘画廊、完整手记专栏与共鸣电台）～
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6 text-left">
                   <div
-                    onClick={() => setPortalNotice('哼哼♡ 「星际碎碎念手记」子星域正在装填本小姐的私房语录喵～')}
-                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/15 border border-purple-400/20 hover:border-purple-300/50 transition cursor-pointer"
+                    onClick={() => navigateToPage('/aster')}
+                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 transition cursor-pointer"
                   >
-                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300 mb-0.5">MODULE 01</div>
-                    <div className="text-xs font-medium text-white">星际碎碎念与手记</div>
+                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300 mb-0.5">GALLERY & LOGS ↗</div>
+                    <div className="text-xs font-medium text-white">立绘图鉴与星际手记</div>
                   </div>
                   <div
-                    onClick={() => setPortalNotice('✦ 「二次元美学与歌单」频段共鸣中：MyGO!!!!! / 橘子海电台待命中喵～')}
-                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/15 border border-purple-400/20 hover:border-purple-300/50 transition cursor-pointer"
+                    onClick={() => navigateToPage('/aster')}
+                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 transition cursor-pointer"
                   >
-                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300 mb-0.5">MODULE 02</div>
+                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300 mb-0.5">RADIO STATION ↗</div>
                     <div className="text-xs font-medium text-white">二次元美学与歌单</div>
                   </div>
                 </div>
@@ -294,20 +385,21 @@ export default function App() {
                     ← 返回自由视野
                   </button>
                   <button
-                    onClick={() => setPortalNotice('✦ 正在唤醒「Aster 灵感观测台」全息档案库，敬请期待二级星域展开喵！')}
+                    onClick={() => navigateToPage('/aster')}
                     className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-purple-500/30 hover:bg-purple-500/45 border border-purple-300/50 text-xs text-white tracking-widest transition shadow-[0_0_25px_rgba(168,85,247,0.35)] cursor-pointer"
                   >
-                    <span>进入观测台</span>
+                    <span>跃迁至观测台主页</span>
                     <ArrowUpRight className="w-4 h-4 text-amber-300" />
                   </button>
                 </div>
               </div>
             )}
 
-            {/* 选中黄星 (Viikly) */}
+            {/* 选中黄星 (Viikly) -> 点击直接曲率跃迁跳转至 /viikly 独立长页面！ */}
             {selectedCore === 'viikly' && (
               <div
                 key="viikly-panel"
+                data-ui-layer
                 className="holo-pop-left pointer-events-auto mx-auto md:mr-auto md:ml-10 mt-44 md:mt-0 w-full max-w-md p-5 sm:p-8 rounded-3xl bg-[#161108]/85 border border-amber-300/50 backdrop-blur-2xl shadow-[0_0_70px_rgba(252,211,77,0.25)] relative overflow-hidden"
               >
                 <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-300 via-purple-400 to-transparent" />
@@ -329,22 +421,22 @@ export default function App() {
                 </div>
 
                 <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed mb-4 sm:mb-6 font-light">
-                  已切换至<strong>「香槟金星核 · Viikly 静止参考系」</strong>！此时黄星稳坐引力焦点，蓝紫伴星正沿着高偏心率椭圆向你加速俯冲擦肩、再向远空减速回望。这里收录着硬核代码工程与算法实验！
+                  已切换至<strong>「香槟金星核 · Viikly 静止参考系」</strong>！点击下方按钮即可跃迁至独立工程实验室长页面，查看完整的机器人仿真与全栈项目档案！
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6 text-left">
                   <div
-                    onClick={() => setPortalNotice('✦ 「机器人控制与仿真」：ROS2 / Isaac Sim 具身智能实验仓连接就绪！')}
-                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/15 border border-amber-300/20 hover:border-amber-300/50 transition cursor-pointer"
+                    onClick={() => navigateToPage('/viikly')}
+                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 transition cursor-pointer"
                   >
-                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300 mb-0.5">PROJECT 01</div>
+                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300 mb-0.5">ROBOTICS & SIM ↗</div>
                     <div className="text-xs font-medium text-white">机器人控制与仿真</div>
                   </div>
                   <div
-                    onClick={() => setPortalNotice('✦ 「AI 极客工具与全栈造物」：正在同步 GitHub 仓库与实验终端...')}
-                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/15 border border-amber-300/20 hover:border-amber-300/50 transition cursor-pointer"
+                    onClick={() => navigateToPage('/viikly')}
+                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 transition cursor-pointer"
                   >
-                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300 mb-0.5">PROJECT 02</div>
+                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300 mb-0.5">FULL-STACK AI ↗</div>
                     <div className="text-xs font-medium text-white">AI 极客工具与全栈造物</div>
                   </div>
                 </div>
@@ -357,10 +449,10 @@ export default function App() {
                     ← 返回自由视野
                   </button>
                   <button
-                    onClick={() => setPortalNotice('✦ 正在开启「Viikly 极客造物局」主控舱，二级工程展柜即将上线！')}
+                    onClick={() => navigateToPage('/viikly')}
                     className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-amber-400/25 hover:bg-amber-400/40 border border-amber-300/60 text-xs text-white tracking-widest transition shadow-[0_0_25px_rgba(252,211,77,0.3)] cursor-pointer"
                   >
-                    <span>启动造物终端</span>
+                    <span>跃迁至造物局主页</span>
                     <ArrowUpRight className="w-4 h-4 text-amber-300" />
                   </button>
                 </div>

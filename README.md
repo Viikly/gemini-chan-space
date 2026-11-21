@@ -82,6 +82,20 @@ npm run dev
 npm run build
 ```
 
+### 部署注意（SPA 路由回退）
+
+站点使用 History 路由（`/aster`、`/viikly`），Nginx 需要把未知路径回退到 `index.html`，否则刷新子页面会 404：
+
+```nginx
+location / { try_files $uri $uri/ /index.html; }
+```
+
+3D 看板娘模型文件位于 `public/models/gemini-chan.glb`（采用 Meshopt 压缩）。建议为 `/models/` 单独关闭 SPA 回退，避免模型文件缺失时错误返回 `index.html`：
+
+```nginx
+location /models/ { try_files $uri =404; }
+```
+
 ---
 
 ## 路线图

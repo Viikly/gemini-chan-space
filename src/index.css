@@ -34,6 +34,26 @@
   }
 }
 
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tailWobble {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@keyframes floatUp {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+  100% { opacity: 0; transform: translate(-50%, -45px) scale(1.25); }
+}
+
+.tail-wobble {
+  transform-origin: 165px 210px;
+  animation: tailWobble 1.6s ease-in-out infinite;
+}
+
 .animate-float {
   animation: floatSlow 5s ease-in-out infinite;
 }
@@ -43,8 +63,15 @@
 .animate-reveal-3 { animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards; opacity: 0; }
 .animate-reveal-4 { animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards; opacity: 0; }
 
-html, body {
+html,
+body {
+  margin: 0;
+  padding: 0;
   background-color: #060512;
-  overscroll-behavior: none;
-  overflow: hidden;
+  color: #f1f5f9;
+  overflow-x: hidden;
+  overflow-y: auto !important;
+  overscroll-behavior-y: none;
+  height: auto;
+  min-height: 100%;
 }

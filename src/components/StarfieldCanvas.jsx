@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 function createSoftStarSprite(rgb, withSpikes = false) {
   const size = 128;
@@ -125,7 +125,7 @@ export default function StarfieldCanvas({
     let morphProgress = 0;
 
     let relHistory = [];
-    let binaryInitialized = false;
+    let binaryInitialized = stageRef.current === 'core';
     let collapseSpawned = false;
     let prevStage = stageRef.current;
     let lastFrameTime = performance.now();
@@ -148,6 +148,7 @@ export default function StarfieldCanvas({
     };
 
     const onPointerDown = (e) => {
+      if (e.target instanceof Element && e.target.closest('button, a, input, textarea, select, [role="button"], [data-ui-layer]')) return;
       const { clientX: x, clientY: y } = e;
 
       if (stageRef.current === 'core') {

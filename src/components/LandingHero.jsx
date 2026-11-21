@@ -1,8 +1,8 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { GEMINI_CONFIG } from '../config/geminiConfig';
 
-export default function LandingHero({ parallax, stage, onEnter, onTriggerPulse }) {
+export default function LandingHero({ parallax, stage, onEnter }) {
   // stage: 'idle' | 'shooting' | 'collapse' | 'burst'
   const [btnOffset, setBtnOffset] = useState({ x: 0, y: 0 });
   const [eggIndex, setEggIndex] = useState(0);
@@ -20,7 +20,6 @@ export default function LandingHero({ parallax, stage, onEnter, onTriggerPulse }
   const handleBadgeClick = (e) => {
     e.stopPropagation();
     setEggIndex((prev) => (prev + 1) % GEMINI_CONFIG.easterEggs.length);
-    if (onTriggerPulse) onTriggerPulse();
   };
 
   const isCollapse = stage === 'collapse';
