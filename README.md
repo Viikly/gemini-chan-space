@@ -60,7 +60,7 @@ gemini-chan-space/
 │   │   └── LandingHero.jsx       # 欢迎首屏、衬线主标题与磁吸流光按钮
 │   ├── index.css                 # 字体定义与关键帧动效
 │   └── App.jsx                   # 顶层状态与视图切换调度器
-└── index.html                    # Google Fonts 字体引入与站点元数据
+└── index.html                    # 站点元数据与入口页面
 ```
 
 ---
