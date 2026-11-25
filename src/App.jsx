@@ -444,8 +444,8 @@ export default function App() {
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-200/85 leading-relaxed mb-4 sm:mb-5 font-light">
-                  已切换至<strong className="text-purple-100 font-medium">「蓝紫星核 · Aster 静止参考系」</strong>喵！跃迁即可进入独立观测站，解锁 3D/2.5D 立绘画廊、星际手记与深夜共鸣电台。
+                <p className="obs-text-balance text-xs sm:text-sm text-slate-200/85 leading-relaxed mb-4 sm:mb-5 font-light">
+                  已切换至<strong className="text-purple-100 font-medium">「蓝紫星核 · Aster 参考系」</strong>喵！跃迁即可解锁 3D/2.5D 立绘画廊、星际手记与共鸣电台。
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-5 text-left">
@@ -521,8 +521,8 @@ export default function App() {
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-200/85 leading-relaxed mb-4 sm:mb-5 font-light">
-                  已切换至<strong className="text-amber-100 font-medium">「香槟金星核 · Viikly 静止参考系」</strong>！跃迁进入工程实验室档案，查阅机器人仿真与全栈 AI 造物项目。
+                <p className="obs-text-balance text-xs sm:text-sm text-slate-200/85 leading-relaxed mb-4 sm:mb-5 font-light">
+                  已切换至<strong className="text-amber-100 font-medium">「香槟金星核 · Viikly 参考系」</strong>！跃迁进入工程实验室，查阅机器人仿真与全栈造物档案。
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-5 text-left">

@@ -104,7 +104,7 @@ function createSoftStarSprite(rgb, withSpikes = false) {
 function drawSoftHaloWave(ctx, x, y, radius, thickness, rgb, alpha, squash = 0.35, tilt = -0.25) {
   if (alpha <= 0.005 || radius <= 2) return;
   const innerR = Math.max(0, radius - thickness);
-  const outerR = radius + thickness;
+  const outerR = Math.max(innerR + 0.5, radius + thickness);
 
   ctx.save();
   ctx.translate(x, y);
@@ -358,7 +358,8 @@ export default function StarfieldCanvas({
       let curNormZ = 0;
 
       if (isPostBurst) {
-        const postSec = (now - timingRef.current.burstStart) * 0.001;
+        // rAF 回调的 now 可能略早于 setTimeout 中记录的 performance.now()，必须钳制为非负避免负半径崩溃
+        const postSec = Math.max(0, (now - timingRef.current.burstStart) * 0.001);
 
         // 破壳爆发第一帧：不仅生成冲击波，更把坍缩聚在中心的 125 颗背景星猛烈炸回全屏四周！
         if (!binaryInitialized) {
@@ -399,7 +400,7 @@ export default function StarfieldCanvas({
         weightA += (targetWA - weightA) * weightLerp;
         weightB += (targetWB - weightB) * weightLerp;
 
-        const unfold = 1 - Math.exp(-postSec * 1.8);
+        const unfold = Math.max(0, 1 - Math.exp(-postSec * 1.8));
         const e = 0.72;
         const orbRate = reducedMotion ? 0.45 : 2.05;
         const precRate = reducedMotion ? 0.06 : 0.26;
@@ -574,7 +575,7 @@ export default function StarfieldCanvas({
         }
 
         ctx.beginPath();
-        ctx.arc(s.x, s.y, radius, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y, Math.max(0.1, radius), 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${s.color}, ${alpha})`;
         ctx.fill();
       });
@@ -585,9 +586,9 @@ export default function StarfieldCanvas({
       const targetMorph = isPostShooting ? 1 : 0;
       morphProgress += (targetMorph - morphProgress) * lerpFactor(0.09);
 
-      const baseR1 = responsiveScale * 0.265;
-      const baseR2 = responsiveScale * 0.365;
-      const squash = 1 - morphProgress * 0.56;
+      const baseR1 = Math.max(1, responsiveScale * 0.265);
+      const baseR2 = Math.max(1, responsiveScale * 0.365);
+      const squash = Math.max(0.1, 1 - morphProgress * 0.56);
       const tilt = -0.24 * morphProgress;
 
       ctx.save();
@@ -627,7 +628,7 @@ export default function StarfieldCanvas({
         collapseSpawned = false;
         relHistory = [];
 
-        const p = Math.min(1, (now - timingRef.current.shootStart) / 620);
+        const p = Math.max(0, Math.min(1, (now - timingRef.current.shootStart) / 620));
         const ease = p * p * (1.6 - 0.6 * p);
 
         const p0x = w * 0.88, p0y = h * 0.06;
@@ -659,8 +660,8 @@ export default function StarfieldCanvas({
       // 6. 第二幕：真·空气感宽银幕镜头眩光 + 错落流光雨破壳倒吸
       // ==========================================================
       if (curStage === 'collapse') {
-        const elapsedMs = now - timingRef.current.collapseStart;
-        const cp = Math.min(1, elapsedMs / 750);
+        const elapsedMs = Math.max(0, now - timingRef.current.collapseStart);
+        const cp = Math.max(0, Math.min(1, elapsedMs / 750));
 
         if (!collapseSpawned) {
           collapseSpawned = true;
@@ -760,8 +761,9 @@ export default function StarfieldCanvas({
       // 7. 第三幕：深空星盘 HUD + 伽利略参考系双子星渲染
       // ==========================================================
       if (isPostBurst) {
-        const postSec = (now - timingRef.current.burstStart) * 0.001;
-        const unfold = 1 - Math.exp(-postSec * 1.8);
+        // rAF 回调的 now 可能略早于 setTimeout 中记录的 performance.now()，必须钳制为非负避免负半径崩溃
+        const postSec = Math.max(0, (now - timingRef.current.burstStart) * 0.001);
+        const unfold = Math.max(0, 1 - Math.exp(-postSec * 1.8));
         const tiltAngle = -0.22;
 
         // 深空天文星盘 HUD (Astrolabe Reticle)
@@ -769,33 +771,35 @@ export default function StarfieldCanvas({
         ctx.translate(originX, originY);
         ctx.rotate(tiltAngle);
 
-        const astrolabeR = responsiveScale * 0.46 * unfold;
-        ctx.save();
-        ctx.scale(1, 0.48);
-        ctx.rotate(now * 0.00008);
-        ctx.beginPath();
-        ctx.setLineDash([3, 14]);
-        ctx.arc(0, 0, astrolabeR, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.30)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.setLineDash([]);
-        const tickR = astrolabeR * 1.08;
-        for (let t = 0; t < 72; t++) {
-          const ang = (t * Math.PI * 2) / 72;
-          const isMajor = t % 9 === 0;
-          const len = isMajor ? 10 : 4;
+        const astrolabeR = Math.max(0, responsiveScale * 0.46 * unfold);
+        if (astrolabeR > 2) {
+          ctx.save();
+          ctx.scale(1, 0.48);
+          ctx.rotate(now * 0.00008);
           ctx.beginPath();
-          ctx.moveTo(Math.cos(ang) * tickR, Math.sin(ang) * tickR);
-          ctx.lineTo(Math.cos(ang) * (tickR + len), Math.sin(ang) * (tickR + len));
-          ctx.strokeStyle = isMajor ? 'rgba(253, 224, 71, 0.35)' : 'rgba(148, 163, 184, 0.14)';
-          ctx.lineWidth = isMajor ? 1.4 : 0.8;
+          ctx.setLineDash([3, 14]);
+          ctx.arc(0, 0, astrolabeR, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.30)';
+          ctx.lineWidth = 1.2;
           ctx.stroke();
-        }
-        ctx.restore();
 
-        const axisLen = maxDim * 0.46 * unfold;
+          ctx.setLineDash([]);
+          const tickR = astrolabeR * 1.08;
+          for (let t = 0; t < 72; t++) {
+            const ang = (t * Math.PI * 2) / 72;
+            const isMajor = t % 9 === 0;
+            const len = isMajor ? 10 : 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * tickR, Math.sin(ang) * tickR);
+            ctx.lineTo(Math.cos(ang) * (tickR + len), Math.sin(ang) * (tickR + len));
+            ctx.strokeStyle = isMajor ? 'rgba(253, 224, 71, 0.35)' : 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = isMajor ? 1.4 : 0.8;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        const axisLen = Math.max(1, maxDim * 0.46 * unfold);
         const hAxisGrad = ctx.createLinearGradient(-axisLen, 0, axisLen, 0);
         hAxisGrad.addColorStop(0, 'rgba(168, 85, 247, 0)');
         hAxisGrad.addColorStop(0.2, 'rgba(168, 85, 247, 0.15)');
@@ -809,7 +813,7 @@ export default function StarfieldCanvas({
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        const vAxisLen = responsiveScale * 0.32 * unfold;
+        const vAxisLen = Math.max(1, responsiveScale * 0.32 * unfold);
         const vAxisGrad = ctx.createLinearGradient(0, -vAxisLen, 0, vAxisLen);
         vAxisGrad.addColorStop(0, 'rgba(168, 85, 247, 0)');
         vAxisGrad.addColorStop(0.5, 'rgba(192, 132, 252, 0.18)');

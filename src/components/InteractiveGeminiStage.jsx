@@ -217,51 +217,53 @@ export default function InteractiveGeminiStage({
         </div>
 
         <div className="relative w-full h-72 sm:h-80 my-auto">
-          {is3dActive && (
-            <div
-              className={`absolute inset-0 transition-opacity duration-300 ease-out ${
-                is3dReady ? 'opacity-100' : 'opacity-0 pointer-events-none'
-              }`}
-            >
-              <Suspense fallback={null}>
-                <GeminiModelStage
-                  onStatusChange={handleStatus}
-                  onPart={onPart}
-                  mood={mood}
-                  reaction={reaction}
-                />
-              </Suspense>
+          {is3dActive ? (
+            <>
+              <div
+                className={`absolute inset-0 transition-opacity duration-200 ease-out ${
+                  is3dReady ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                }`}
+              >
+                <Suspense fallback={null}>
+                  <GeminiModelStage
+                    onStatusChange={handleStatus}
+                    onPart={onPart}
+                    mood={mood}
+                    reaction={reaction}
+                  />
+                </Suspense>
+              </div>
+
+              {/* 3D 加载态独立星盘光环（就绪后立即卸载，绝不与 2.5D 立绘卡重影叠画或后台空跑动画） */}
+              {!is3dReady && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
+                  <div className="relative w-24 h-24 flex items-center justify-center">
+                    <div className="absolute inset-0 rounded-full border border-purple-300/25 border-t-amber-300/80 animate-spin" />
+                    <div
+                      className="absolute inset-3 rounded-full border border-dashed border-purple-300/35 animate-spin"
+                      style={{ animationDirection: 'reverse', animationDuration: '6s' }}
+                    />
+                    <Loader2 className="w-5 h-5 animate-spin text-purple-200/90" />
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#070513]/85 border border-purple-300/25 text-[11px] font-mono-tech text-purple-100/90 tracking-wider backdrop-blur-md">
+                    <span>星核模型装载中…</span>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <GeminiHoloCard
+                form={activeForm}
+                look={look}
+                mood={mood}
+                reaction={reaction}
+                onPart={onPart}
+                isHovering={isHovering}
+                isLoadingOverlay={false}
+              />
             </div>
           )}
-
-          {/* 3D 就绪前无缝展示 2.5D 全息卡作为过渡层，就绪后平滑淡出避免白屏闪烁 */}
-          <div
-            aria-hidden={is3dReady}
-            className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ease-out ${
-              is3dReady
-                ? 'opacity-0 pointer-events-none'
-                : is3dActive
-                ? 'opacity-85 pointer-events-none'
-                : 'opacity-100'
-            }`}
-          >
-            <GeminiHoloCard
-              form={is3dActive ? (forms[0] ?? activeForm) : activeForm}
-              look={look}
-              mood={mood}
-              reaction={reaction}
-              onPart={onPart}
-              isHovering={isHovering}
-              isLoadingOverlay={is3dActive}
-            />
-
-            {is3dActive && modelStatus === 'loading' && (
-              <div className="absolute bottom-2 z-30 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#070513]/80 border border-purple-300/30 text-[11px] font-mono-tech text-purple-100 backdrop-blur-md shadow-lg">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
-                <span>星核模型装载中…</span>
-              </div>
-            )}
-          </div>
         </div>
 
         {/* 底部快捷互动按钮栏 */}
