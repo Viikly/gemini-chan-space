@@ -2,10 +2,18 @@ import { useEffect } from 'react';
 import {
   Terminal,
   ArrowLeft,
+  ArrowUpRight,
   Cpu,
   CheckCircle2,
   Rocket,
 } from 'lucide-react';
+
+const FOCUS_AREAS = [
+  { code: 'FOCUS 01', title: '具身智能 & ROS2', sub: 'HUMANOID & CONTROL' },
+  { code: 'FOCUS 02', title: 'C++ / Python / Java', sub: 'SYSTEMS & ALGORITHMS' },
+  { code: 'FOCUS 03', title: 'React & 物理可视化', sub: 'INTERACTIVE ENGINE' },
+  { code: 'LOCATION', title: 'Bielefeld, Germany', sub: 'BIUH & HSBI DUAL' },
+];
 
 const PROJECTS = [
   {
@@ -46,121 +54,149 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
   }, []);
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#060512] text-slate-100 relative selection:bg-amber-400/30">
-      {/* 背景金色极客微光 */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-40 right-0 w-[500px] h-[500px] rounded-full bg-amber-500/10 blur-[140px]" />
-        <div className="absolute bottom-0 -left-32 w-[460px] h-[460px] rounded-full bg-purple-600/12 blur-[130px]" />
+    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#05040d] text-slate-100 relative selection:bg-amber-400/30">
+      {/* 氛围层次：香槟金极客微光 + 工程蓝图细网格 + 暗角与颗粒 */}
+      <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="absolute -top-44 right-0 w-[520px] h-[520px] rounded-full bg-amber-500/9 blur-[145px]" />
+        <div className="absolute bottom-0 -left-36 w-[460px] h-[460px] rounded-full bg-purple-600/10 blur-[135px]" />
+        <div className="absolute inset-0 obs-blueprint-grid opacity-80" />
+        <div className="absolute inset-0 obs-vignette" />
+        <div className="absolute inset-0 obs-grain" />
       </div>
 
-      {/* 顶部吸顶导航栏 */}
-      <header className="sticky top-0 z-30 backdrop-blur-xl bg-[#060512]/75 border-b border-amber-300/15">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+      {/* 顶部单行吸顶导航栏（移动端 390px 单行零拥挤 + 直达 Aster） */}
+      <header className="sticky top-0 z-30 backdrop-blur-2xl bg-[#05040d]/80 border-b border-amber-300/14">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <button
+            type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-amber-400/20 border border-amber-300/30 text-xs text-amber-200 tracking-wider transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-amber-400/15 border border-amber-300/25 hover:border-amber-300/50 text-[11px] sm:text-xs text-amber-100 tracking-wide transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>返回双子星轨枢纽</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">星轨枢纽</span>
+            <span className="hidden sm:inline">返回双子星轨枢纽</span>
           </button>
 
-          <div className="flex items-center gap-2 text-xs font-mono-tech tracking-[0.2em] text-amber-300">
-            <Terminal className="w-4 h-4 text-amber-300" />
-            <span>ASTER.VIIKLY.COM / MAKER-LAB</span>
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-mono-tech tracking-[0.16em] sm:tracking-[0.2em] text-amber-200/90 whitespace-nowrap min-w-0">
+            <Terminal className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+            <span className="md:hidden">MAKER-LAB</span>
+            <span className="hidden md:inline">ASTER.VIIKLY.COM / MAKER-LAB</span>
           </div>
 
           <button
+            type="button"
             onClick={onSwitchToAster}
-            className="text-xs font-mono-tech text-purple-300/80 hover:text-purple-200 tracking-wider transition cursor-pointer hidden sm:block"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-purple-500/12 hover:bg-purple-500/22 border border-purple-300/25 hover:border-purple-300/50 text-[11px] sm:text-xs font-mono-tech text-purple-200 tracking-wide transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 cursor-pointer"
           >
-            跃迁至 Aster 观测台 →
+            <span className="sm:hidden">Aster</span>
+            <span className="hidden sm:inline">跃迁至 Aster 观测台</span>
+            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
           </button>
         </div>
       </header>
 
-      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-14">
-        {/* 头部极客名片区 */}
-        <section className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-[#161108]/90 via-[#0d0a1a]/90 to-[#080612] border border-amber-300/35 shadow-[0_0_70px_rgba(252,211,77,0.12)]">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-xs text-amber-200 font-mono-tech tracking-widest mb-4">
-            <Rocket className="w-3.5 h-3.5 text-amber-300" />
-            <span>CORE BETA · VIIKLY ENGINEERING ARCHIVE</span>
+      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
+        {/* 头部极客档案面板 */}
+        <section className="obs-panel-gold relative overflow-hidden p-6 sm:p-10 rounded-3xl">
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-amber-300/55 via-amber-200/25 to-transparent"
+          />
+
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/12 border border-amber-300/30 text-[10px] sm:text-xs text-amber-200 font-mono-tech tracking-[0.14em] sm:tracking-[0.18em] whitespace-nowrap mb-4">
+            <Rocket className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
+            <span className="sm:hidden">CORE BETA · VIIKLY LAB</span>
+            <span className="hidden sm:inline">CORE BETA · VIIKLY ENGINEERING ARCHIVE</span>
           </div>
 
-          <h1 className="font-serif-title text-4xl sm:text-5xl text-white tracking-wider mb-4">
-            Viikly · 极客造物局与工程实验室
+          <h1 className="font-serif-title text-[1.5rem] sm:text-[2.55rem] lg:text-[2.9rem] text-white tracking-[0.04em] sm:tracking-[0.05em] leading-[1.22] mb-4">
+            <span className="bg-gradient-to-r from-amber-200 via-white to-amber-100/90 bg-clip-text text-transparent">
+              Viikly
+            </span>
+            <span className="mx-2 text-amber-300/55">·</span>
+            <span className="inline-block whitespace-nowrap">极客造物局与工程实验室</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-300/90 max-w-3xl leading-relaxed font-light mb-8">
-            专注于计算机科学与软件工程（BiUH & HSBI 双学位在读），横跨<strong>具身智能机器人硬件装调（ROS2 / Isaac Sim）</strong>、<strong>现代前端交互引擎</strong>与 <strong>AI 协同全栈工程</strong>。拒绝半吊子模板，只把脑海里的硬核设想锻造成可运行的真实系统。
+          <p className="text-[13.5px] sm:text-base text-slate-300/86 max-w-3xl leading-[1.82] font-light mb-7 sm:mb-8">
+            专注于计算机科学与软件工程（BiUH &amp; HSBI 双学位在读），横跨
+            <strong className="text-amber-100 font-medium">具身智能机器人硬件装调（ROS2 / Isaac Sim）</strong>、
+            <strong className="text-amber-100 font-medium">现代前端交互引擎</strong>与
+            <strong className="text-amber-100 font-medium"> AI 协同全栈工程</strong>
+            。拒绝半吊子模板，只把脑海里的硬核设想锻造成可运行的真实系统。
           </p>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-amber-300/20">
-              <div className="text-[10px] font-mono-tech text-amber-300">FOCUS 01</div>
-              <div className="text-sm font-semibold text-white mt-1">具身智能 & ROS2</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-amber-300/20">
-              <div className="text-[10px] font-mono-tech text-amber-300">FOCUS 02</div>
-              <div className="text-sm font-semibold text-white mt-1">C++ / Python / Java</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-amber-300/20">
-              <div className="text-[10px] font-mono-tech text-amber-300">FOCUS 03</div>
-              <div className="text-sm font-semibold text-white mt-1">React & 物理可视化</div>
-            </div>
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-amber-300/20">
-              <div className="text-[10px] font-mono-tech text-amber-300">LOCATION</div>
-              <div className="text-sm font-semibold text-white mt-1">Bielefeld, Germany</div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {FOCUS_AREAS.map((item) => (
+              <div key={item.code} className="obs-card-gold p-4 rounded-2xl">
+                <div className="text-[10px] font-mono-tech tracking-[0.18em] text-amber-300/90">
+                  {item.code}
+                </div>
+                <div className="text-sm font-semibold text-white mt-1.5 whitespace-nowrap">
+                  {item.title}
+                </div>
+                <div className="text-[10px] font-mono-tech tracking-[0.14em] text-slate-500 mt-1">
+                  {item.sub}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
         {/* 核心工程项目详解 */}
         <section className="space-y-6">
-          <div className="flex items-center justify-between border-b border-amber-300/20 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-amber-300/15 pb-4">
             <div className="flex items-center gap-2.5">
-              <Cpu className="w-5 h-5 text-amber-300" />
-              <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider">
+              <Cpu className="w-5 h-5 text-amber-300 shrink-0" />
+              <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider whitespace-nowrap">
                 核心工程与实验档案
               </h2>
             </div>
-            <span className="text-xs font-mono-tech text-amber-300/80">SELECTED WORKS</span>
+            <span className="text-[11px] sm:text-xs font-mono-tech tracking-[0.18em] text-amber-300/80 whitespace-nowrap">
+              SELECTED WORKS · 03 ARCHIVES
+            </span>
           </div>
 
-          <div className="grid gap-6">
+          <div className="grid gap-5 sm:gap-6">
             {PROJECTS.map((proj) => (
-              <div
+              <article
                 key={proj.id}
-                className="p-6 sm:p-8 rounded-3xl bg-white/[0.03] hover:bg-amber-400/[0.05] border border-amber-300/20 hover:border-amber-300/50 transition"
+                className="obs-card-gold p-5 sm:p-8 rounded-3xl"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tech mb-3">
-                  <div className="flex items-center gap-3">
-                    <span className="px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-mono-tech mb-4">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className="px-3 py-1 rounded-full bg-amber-400/14 border border-amber-300/35 text-amber-200 whitespace-nowrap shrink-0">
                       {proj.id}
                     </span>
-                    <span className="text-purple-300">{proj.role}</span>
-                    <span className="text-slate-500">| {proj.period}</span>
+                    <span className="text-purple-200/90">{proj.role}</span>
+                    <span className="text-slate-500 whitespace-nowrap">· {proj.period}</span>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                    <CheckCircle2 className="w-4 h-4" />
-                    {proj.status}
+                  <span className="inline-flex items-center gap-1.5 text-emerald-300 whitespace-nowrap shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{proj.status}</span>
                   </span>
                 </div>
 
-                <h3 className="text-xl sm:text-2xl font-semibold text-white mb-2">{proj.title}</h3>
-                <div className="text-xs font-mono-tech text-amber-200/90 mb-4">✦ {proj.highlight}</div>
-                <p className="text-sm text-slate-300/90 leading-relaxed font-light mb-6">{proj.desc}</p>
+                <h3 className="obs-text-balance text-lg sm:text-2xl font-semibold text-white mb-2.5 leading-snug">
+                  {proj.title}
+                </h3>
+                <div className="text-xs font-mono-tech text-amber-200/88 mb-4 leading-relaxed">
+                  ✦ {proj.highlight}
+                </div>
+                <p className="text-[13.5px] sm:text-sm text-slate-300/86 leading-[1.82] font-light mb-6">
+                  {proj.desc}
+                </p>
 
                 <div className="flex flex-wrap gap-2">
                   {proj.stack.map((t) => (
                     <span
                       key={t}
-                      className="text-xs font-mono-tech px-3 py-1 rounded-full bg-black/40 border border-amber-300/25 text-amber-100"
+                      className="text-[11px] sm:text-xs font-mono-tech px-3 py-1 rounded-full bg-[#090711]/80 border border-amber-300/22 text-amber-100/90 whitespace-nowrap"
                     >
                       {t}
                     </span>
                   ))}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </section>

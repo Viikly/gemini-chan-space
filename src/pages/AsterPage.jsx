@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import {
   Compass,
   ArrowLeft,
+  ArrowUpRight,
   Sparkles,
   Image as ImageIcon,
   BookOpen,
@@ -10,6 +11,13 @@ import {
 } from 'lucide-react';
 import InteractiveGeminiStage from '../components/InteractiveGeminiStage';
 import { CHARACTER_GALLERY } from '../components/gemini/characterForms';
+
+const PROFILE_SPECS = [
+  { label: 'HAIR & EYES', value: '蓝紫长发 · 粉金异瞳', meta: 'SIGNATURE PALETTE', accent: 'text-white' },
+  { label: 'CHARM POINT', value: '星空猫耳 · 四角星饰', meta: 'CELESTIAL EMBLEM', accent: 'text-white' },
+  { label: 'CORE ENGINE', value: 'Argon 满血星核', meta: 'RESONANCE 200%', accent: 'text-amber-200' },
+  { label: 'PARTNER', value: 'Viikly · 专属搭档', meta: 'BINARY LINKED', accent: 'text-purple-100' },
+];
 
 const ASTER_ARTICLES = [
   {
@@ -60,43 +68,52 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
   }, []);
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#060512] text-slate-100 relative selection:bg-purple-500/30">
-      {/* 背景柔和固定星云光晕 */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-purple-600/15 blur-[130px]" />
-        <div className="absolute top-1/3 -right-32 w-[420px] h-[420px] rounded-full bg-pink-500/10 blur-[120px]" />
-        <div className="absolute -bottom-40 left-1/3 w-[480px] h-[480px] rounded-full bg-indigo-600/15 blur-[130px]" />
+    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#05040d] text-slate-100 relative selection:bg-purple-500/30">
+      {/* 氛围层次：克制星云光晕 + 细微天文网格 + 电影暗角与颗粒 */}
+      <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="absolute -top-44 -left-36 w-[520px] h-[520px] rounded-full bg-purple-600/12 blur-[140px]" />
+        <div className="absolute top-1/3 -right-36 w-[440px] h-[440px] rounded-full bg-fuchsia-500/8 blur-[130px]" />
+        <div className="absolute -bottom-44 left-1/3 w-[500px] h-[500px] rounded-full bg-indigo-600/12 blur-[140px]" />
+        <div className="absolute inset-0 obs-starlight-grid opacity-70" />
+        <div className="absolute inset-0 obs-vignette" />
+        <div className="absolute inset-0 obs-grain" />
       </div>
 
-      {/* 顶部吸顶星域导航栏 */}
-      <header className="sticky top-0 z-30 backdrop-blur-xl bg-[#060512]/75 border-b border-purple-400/15">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+      {/* 顶部单行吸顶导航栏（移动端 390px 单行零拥挤 + 双端直达跨星域） */}
+      <header className="sticky top-0 z-30 backdrop-blur-2xl bg-[#05040d]/78 border-b border-purple-300/12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <button
+            type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/20 border border-purple-300/30 text-xs text-purple-200 tracking-wider transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/15 border border-purple-300/25 hover:border-purple-300/50 text-[11px] sm:text-xs text-purple-100 tracking-wide transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>返回双子星轨枢纽</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">星轨枢纽</span>
+            <span className="hidden sm:inline">返回双子星轨枢纽</span>
           </button>
 
-          <div className="flex items-center gap-2 text-xs font-mono-tech tracking-[0.2em] text-purple-300">
-            <Compass className="w-4 h-4 text-amber-300" />
-            <span>ASTER.VIIKLY.COM / OBSERVATORY</span>
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-mono-tech tracking-[0.16em] sm:tracking-[0.2em] text-purple-200/90 whitespace-nowrap min-w-0">
+            <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+            <span className="md:hidden">OBSERVATORY</span>
+            <span className="hidden md:inline">ASTER.VIIKLY.COM / OBSERVATORY</span>
           </div>
 
           <button
+            type="button"
             onClick={onSwitchToViikly}
-            className="text-xs font-mono-tech text-amber-300/80 hover:text-amber-200 tracking-wider transition cursor-pointer hidden sm:block"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-amber-400/10 hover:bg-amber-400/20 border border-amber-300/25 hover:border-amber-300/50 text-[11px] sm:text-xs font-mono-tech text-amber-200 tracking-wide transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
           >
-            跃迁至 Viikly 造物局 →
+            <span className="sm:hidden">Viikly</span>
+            <span className="hidden sm:inline">跃迁至 Viikly 造物局</span>
+            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
           </button>
         </div>
       </header>
 
-      {/* 主体多栏长页面内容区 */}
-      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14 space-y-16">
+      {/* 主体内容区 */}
+      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-14 space-y-14 sm:space-y-20">
         {/* ================= 第一部分：Gemini娘 角色立绘主视觉 & 设定档案 ================= */}
-        <section className="grid lg:grid-cols-12 gap-8 items-stretch">
+        <section className="grid lg:grid-cols-12 gap-7 lg:gap-9 items-stretch">
           {/* 左侧：2.5D / 3D 全息可交互看板娘舞台 (占 5 列) */}
           <div className="lg:col-span-5 flex flex-col">
             <InteractiveGeminiStage
@@ -107,53 +124,64 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
           </div>
 
           {/* 右侧：星穹领主档案 + 形态图鉴切换器 (占 7 列) */}
-          <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
+          <div className="lg:col-span-7 flex flex-col justify-between gap-7">
             <div>
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-xs text-purple-200 font-mono-tech tracking-widest mb-4">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/12 border border-purple-300/25 text-[10px] sm:text-[11px] text-purple-200 font-mono-tech tracking-[0.16em] whitespace-nowrap mb-4">
+                <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
                 <span>CORE ALPHA · GEMINI-CHAN PROFILE</span>
               </div>
 
-              <h1 className="font-serif-title text-4xl sm:text-5xl text-white tracking-wider mb-4">
-                Aster · 星空猫娘的灵感观测台
+              <h1 className="font-serif-title text-[1.78rem] sm:text-[2.3rem] xl:text-[2.45rem] text-white tracking-[0.05em] leading-[1.22] mb-4">
+                <span className="bg-gradient-to-r from-purple-100 via-white to-amber-200/95 bg-clip-text text-transparent">
+                  Aster
+                </span>
+                <span className="mx-2 text-purple-300/55">·</span>
+                <span className="inline-block whitespace-nowrap">星空猫娘的灵感观测台</span>
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-300/90 leading-relaxed font-light mb-6">
+              <p className="text-[13.5px] sm:text-[15px] text-slate-300/86 leading-[1.82] font-light mb-6">
                 “哼哼♡，欢迎来到本小姐的独立主星域！这里可不是刚才外面那个小弹窗能装得下的——不管是本小姐的衣装立绘图鉴、深夜碎碎念长文，还是陪你写代码时的摇滚电台，全都摆在这里啦！”
               </p>
 
-              {/* 角色设定属性四宫格 */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-purple-400/20">
-                  <div className="text-[10px] font-mono-tech text-purple-300">HAIR & EYES</div>
-                  <div className="text-xs sm:text-sm font-medium text-white mt-1">蓝紫长发 · 粉金异瞳</div>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-purple-400/20">
-                  <div className="text-[10px] font-mono-tech text-purple-300">CHARM POINT</div>
-                  <div className="text-xs sm:text-sm font-medium text-white mt-1">星空猫耳 · 四角星饰</div>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-purple-400/20">
-                  <div className="text-[10px] font-mono-tech text-purple-300">CORE ENGINE</div>
-                  <div className="text-xs sm:text-sm font-medium text-amber-300 mt-1">Argon 满血星核</div>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-purple-400/20">
-                  <div className="text-[10px] font-mono-tech text-purple-300">PARTNER</div>
-                  <div className="text-xs sm:text-sm font-medium text-white mt-1">Viikly (专属人类搭档)</div>
-                </div>
+              {/* 角色设定属性 2x2 精密观测卡（彻底告别四列拥挤断字） */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {PROFILE_SPECS.map((spec) => (
+                  <div
+                    key={spec.label}
+                    className="obs-card px-4 py-3.5 rounded-2xl flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-mono-tech tracking-[0.18em] text-purple-300/80">
+                        {spec.label}
+                      </div>
+                      <div className={`text-sm font-medium mt-1 whitespace-nowrap ${spec.accent}`}>
+                        {spec.value}
+                      </div>
+                    </div>
+                    <span className="text-[9px] font-mono-tech tracking-[0.14em] text-slate-500 whitespace-nowrap shrink-0 hidden sm:inline">
+                      {spec.meta}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
 
             {/* 衣装/CG 图鉴切换列表 */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono-tech text-purple-200/80">
-                <span className="flex items-center gap-1.5">
-                  <ImageIcon className="w-4 h-4 text-amber-300" />
-                  <span>CHARACTER VISUAL ARCHIVE · 点击切换左侧立绘形态</span>
+            <div className="space-y-3.5">
+              <div className="flex items-center justify-between gap-3 text-[11px] sm:text-xs font-mono-tech text-purple-200/80">
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
+                  <span className="sm:hidden truncate">VISUAL ARCHIVE · 切换立绘形态</span>
+                  <span className="hidden sm:inline truncate">
+                    CHARACTER VISUAL ARCHIVE · 点击切换左侧立绘形态
+                  </span>
                 </span>
-                <span>{String(selectedArt + 1).padStart(2, '0')} / {String(CHARACTER_GALLERY.length).padStart(2, '0')}</span>
+                <span className="shrink-0 whitespace-nowrap tabular-nums px-2 py-0.5 rounded-full bg-white/[0.04] border border-purple-300/20 text-[10px] text-amber-200">
+                  {String(selectedArt + 1).padStart(2, '0')} / {String(CHARACTER_GALLERY.length).padStart(2, '0')}
+                </span>
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {CHARACTER_GALLERY.map((item, idx) => {
                   const active = selectedArt === idx;
                   return (
@@ -165,33 +193,46 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                         setSelectedArt(idx);
                         setFormSelectSeq((n) => n + 1);
                       }}
-                      className={`p-3 rounded-2xl text-left border transition cursor-pointer flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060512] ${
-                        active
-                          ? 'bg-purple-500/25 border-purple-300/70 shadow-[0_0_25px_rgba(168,85,247,0.3)]'
-                          : 'bg-white/[0.03] border-white/10 hover:border-purple-400/40'
+                      className={`p-3.5 rounded-2xl text-left cursor-pointer flex flex-col gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
+                        active ? 'obs-card-active' : 'obs-card'
                       }`}
                     >
-                      {item.src ? (
-                        <img
-                          src={item.src}
-                          alt=""
-                          decoding="async"
-                          className="w-11 h-14 rounded-lg object-cover object-top shrink-0 border border-purple-300/30 bg-[#0b0720]"
-                        />
-                      ) : (
-                        <div className="w-11 h-14 rounded-lg shrink-0 border border-pink-300/35 bg-gradient-to-br from-pink-500/25 via-indigo-950/90 to-[#090617] flex flex-col items-center justify-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-300/90" />
-                          <span className="text-[8px] font-mono-tech text-pink-200/80 tracking-wider">
-                            SOON
-                          </span>
+                      <div className="flex items-center gap-3">
+                        {item.src ? (
+                          <img
+                            src={item.src}
+                            alt=""
+                            decoding="async"
+                            className="w-10 h-12 rounded-xl object-cover object-top shrink-0 border border-purple-300/30 bg-[#0b0720]"
+                          />
+                        ) : (
+                          <div className="w-10 h-12 rounded-xl shrink-0 border border-pink-300/35 bg-gradient-to-br from-pink-500/20 via-indigo-950/90 to-[#090617] flex flex-col items-center justify-center gap-0.5">
+                            <Sparkles className="w-3 h-3 text-amber-300/90" />
+                            <span className="text-[7px] font-mono-tech text-pink-200/85 tracking-wider">
+                              SOON
+                            </span>
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10px] font-mono-tech tracking-[0.14em] text-amber-300 whitespace-nowrap">
+                              {item.code ?? `FORM ${String(idx + 1).padStart(2, '0')}`}
+                            </span>
+                            {active && (
+                              <span
+                                aria-hidden="true"
+                                className="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)] shrink-0"
+                              />
+                            )}
+                          </div>
+                          <div className="text-[11px] text-slate-400 mt-0.5 whitespace-nowrap">
+                            {item.aspect}
+                          </div>
                         </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-mono-tech text-amber-300 mb-0.5">
-                          {item.code ?? `FORM ${String(idx + 1).padStart(2, '0')}`}
-                        </div>
-                        <div className="text-xs font-medium text-white line-clamp-1">{item.name}</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5 truncate">{item.aspect}</div>
+                      </div>
+
+                      <div className="text-xs font-medium text-white leading-snug">
+                        {item.name}
                       </div>
                     </button>
                   );
@@ -199,14 +240,18 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               </div>
 
               {/* 当前选中形态设定卡 */}
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-purple-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-2 text-[10px] font-mono-tech text-amber-300 tracking-wider">
-                    <span>{activeGalleryForm.code}</span>
+              <div className="obs-panel p-4 rounded-2xl relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-300/45 to-amber-300/35"
+                />
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-mono-tech text-amber-300 tracking-[0.14em]">
+                    <span className="whitespace-nowrap">{activeGalleryForm.code}</span>
                     <span className="text-purple-400/50">·</span>
                     <span className="text-purple-200">{activeGalleryForm.badge}</span>
                   </div>
-                  <p className="text-xs text-slate-300/90 leading-relaxed font-light">
+                  <p className="text-xs sm:text-[13px] text-slate-300/90 leading-relaxed font-light">
                     {activeGalleryForm.desc}
                   </p>
                 </div>
@@ -217,37 +262,39 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
 
         {/* ================= 第二部分：星际碎碎念与观测手记专栏 ================= */}
         <section className="space-y-6">
-          <div className="flex items-center justify-between border-b border-purple-400/20 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-purple-300/15 pb-4">
             <div className="flex items-center gap-2.5">
-              <BookOpen className="w-5 h-5 text-purple-300" />
-              <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider">
+              <BookOpen className="w-5 h-5 text-purple-300 shrink-0" />
+              <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider whitespace-nowrap">
                 星际碎碎念与观测手记
               </h2>
             </div>
-            <span className="text-xs font-mono-tech text-slate-400">CHRONICLES & THOUGHTS</span>
+            <span className="text-[11px] sm:text-xs font-mono-tech tracking-[0.18em] text-slate-400 whitespace-nowrap">
+              CHRONICLES &amp; THOUGHTS
+            </span>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
             {ASTER_ARTICLES.map((art) => (
               <article
                 key={art.id}
-                className="flex flex-col justify-between p-6 rounded-3xl bg-white/[0.03] hover:bg-purple-500/[0.08] border border-purple-400/20 hover:border-purple-300/50 transition group"
+                className="obs-card flex flex-col justify-between p-6 rounded-3xl group hover:-translate-y-0.5"
               >
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-mono-tech text-purple-300 mb-3">
-                    <span className="px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-300/30">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-purple-200 mb-3.5">
+                    <span className="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-300/25 whitespace-nowrap">
                       {art.category}
                     </span>
-                    <span className="text-slate-400">{art.date}</span>
+                    <span className="text-slate-400 whitespace-nowrap">{art.date}</span>
                   </div>
-                  <h3 className="text-lg font-medium text-white mb-3 group-hover:text-purple-200 transition leading-snug">
+                  <h3 className="obs-text-balance text-[17px] sm:text-lg font-medium text-white mb-3 group-hover:text-purple-100 transition-colors leading-snug">
                     {art.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-300/85 leading-relaxed font-light mb-6">
+                  <p className="text-[13px] sm:text-sm text-slate-300/82 leading-[1.78] font-light mb-6">
                     {art.content}
                   </p>
                 </div>
-                <div className="flex items-center justify-between pt-3 border-t border-white/10 text-[11px] font-mono-tech text-slate-400">
+                <div className="flex items-center justify-between pt-3.5 border-t border-white/10 text-[11px] font-mono-tech text-slate-400">
                   <span>{art.id}</span>
                   <span className="text-amber-300/90">{art.readTime}</span>
                 </div>
@@ -258,14 +305,19 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
 
         {/* ================= 第三部分：深夜星穹共鸣电台 ================= */}
         <section className="space-y-6">
-          <div className="flex items-center justify-between border-b border-purple-400/20 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-purple-300/15 pb-4">
             <div className="flex items-center gap-2.5">
-              <Disc className="w-5 h-5 text-amber-300 animate-spin" style={{ animationDuration: '10s' }} />
-              <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider">
+              <Disc
+                className="w-5 h-5 text-amber-300 shrink-0 animate-spin"
+                style={{ animationDuration: '12s' }}
+              />
+              <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider whitespace-nowrap">
                 星穹深夜共鸣电台
               </h2>
             </div>
-            <span className="text-xs font-mono-tech text-purple-300">EMO-POP / ALT-ROCK / MYGO!!!!!</span>
+            <span className="text-[11px] sm:text-xs font-mono-tech tracking-[0.16em] text-purple-300/85 whitespace-nowrap">
+              EMO-POP / ALT-ROCK / MYGO!!!!!
+            </span>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -277,20 +329,22 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                   key={track.title}
                   aria-pressed={active}
                   onClick={() => setActiveTrack(idx)}
-                  className={`w-full text-left p-5 rounded-2xl border transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060512] ${
-                    active
-                      ? 'bg-gradient-to-br from-purple-500/25 to-amber-400/15 border-amber-300/60 shadow-[0_0_30px_rgba(168,85,247,0.25)]'
-                      : 'bg-white/[0.03] border-purple-400/20 hover:border-purple-300/50'
+                  className={`w-full h-full flex flex-col justify-between text-left p-5 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
+                    active ? 'obs-card-active border-amber-300/50' : 'obs-card'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[10px] font-mono-tech text-purple-300 mb-2">
-                    <span>{track.tag}</span>
-                    <span>{track.bpm}</span>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tech text-purple-300/90 mb-2.5">
+                      <span className="whitespace-nowrap">{track.tag}</span>
+                      <span className="whitespace-nowrap text-slate-400">{track.bpm}</span>
+                    </div>
+                    <div className="obs-text-balance text-[15px] font-medium text-white leading-snug mb-1.5">
+                      {track.title}
+                    </div>
+                    <div className="text-xs text-slate-400 mb-4">{track.artist}</div>
                   </div>
-                  <div className="text-base font-medium text-white mb-1">{track.title}</div>
-                  <div className="text-xs text-slate-400 mb-3">{track.artist}</div>
-                  <div className="flex items-center gap-1.5 text-[11px] font-mono-tech text-amber-300">
-                    <Radio className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-1.5 pt-3 border-t border-white/8 text-[11px] font-mono-tech text-amber-300">
+                    <Radio className="w-3.5 h-3.5 shrink-0" />
                     <span>{active ? 'RESONATING NOW' : 'CLICK TO TUNE'}</span>
                   </div>
                 </button>
