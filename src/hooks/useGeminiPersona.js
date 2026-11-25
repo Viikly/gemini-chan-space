@@ -30,11 +30,11 @@ export function useGeminiPersona() {
   const [dialogue, setDialogue] = useState(DIALOGUES.idle[0]);
   const [affection, setAffection] = useState(readInitialAffection);
   const [floatingHearts, setFloatingHearts] = useState([]);
-  const [earTwitch, setEarTwitch] = useState(false);
-  const [isBlinking, setIsBlinking] = useState(false);
 
   const timersRef = useRef(new Set());
   const moodTimerRef = useRef(null);
+  const heartIdRef = useRef(0);
+  const lastLineRef = useRef(DIALOGUES.idle[0]);
 
   const later = useCallback((fn, ms) => {
     const id = setTimeout(() => {
@@ -44,15 +44,6 @@ export function useGeminiPersona() {
     timersRef.current.add(id);
     return id;
   }, []);
-
-  // 自然随机眨眼定时器
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIsBlinking(true);
-      later(() => setIsBlinking(false), 140);
-    }, 3600);
-    return () => clearInterval(interval);
-  }, [later]);
 
   // 卸载时清理所有未触发的定时器
   useEffect(() => {
@@ -74,9 +65,6 @@ export function useGeminiPersona() {
 
   const interact = useCallback(
     (part, point = { x: 160, y: 200 }) => {
-      setEarTwitch(true);
-      later(() => setEarTwitch(false), 420);
-
       const reaction = PART_REACTIONS[part];
       const pool = reaction ? DIALOGUES[reaction.poolKey] : DIALOGUES.idle;
       const symbol = reaction ? reaction.symbol : '♡';
@@ -88,9 +76,17 @@ export function useGeminiPersona() {
         }
       }
 
-      setDialogue(pool[Math.floor(Math.random() * pool.length)]);
+      // 避免连续两次点击抽到完全相同的台词
+      let nextLine = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && nextLine === lastLineRef.current) {
+        const idx = pool.indexOf(nextLine);
+        nextLine = pool[(idx + 1) % pool.length];
+      }
+      lastLineRef.current = nextLine;
+      setDialogue(nextLine);
 
-      const id = Date.now() + Math.random();
+      heartIdRef.current += 1;
+      const id = heartIdRef.current;
       setFloatingHearts((prev) => [
         ...prev.slice(-6),
         { id, x: point.x, y: point.y, symbol },
@@ -112,6 +108,7 @@ export function useGeminiPersona() {
   );
 
   const say = useCallback((line) => {
+    lastLineRef.current = line;
     setDialogue(line);
   }, []);
 
@@ -120,8 +117,6 @@ export function useGeminiPersona() {
     dialogue,
     affection,
     floatingHearts,
-    earTwitch,
-    isBlinking,
     interact,
     say,
   };

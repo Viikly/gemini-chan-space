@@ -18,6 +18,24 @@ function createMouseGlowSprite() {
   return off;
 }
 
+function createNebulaSprite(rgb, innerAlpha = 0.14) {
+  const size = 256;
+  const half = size / 2;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const octx = off.getContext('2d');
+
+  const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, `rgba(${rgb}, ${innerAlpha})`);
+  grad.addColorStop(0.45, `rgba(${rgb}, ${innerAlpha * 0.42})`);
+  grad.addColorStop(0.75, `rgba(${rgb}, ${innerAlpha * 0.1})`);
+  grad.addColorStop(1, 'rgba(6, 5, 18, 0)');
+  octx.fillStyle = grad;
+  octx.fillRect(0, 0, size, size);
+  return off;
+}
+
 function createStreakSprite(rgb) {
   const w = 128;
   const h = 16;
@@ -122,17 +140,8 @@ export default function StarfieldCanvas({
     const ctx = canvas.getContext('2d');
     const reducedMotion = prefersReducedMotion();
     let animId = null;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    window.addEventListener('resize', resize);
+    let prevW = window.innerWidth;
+    let prevH = window.innerHeight;
 
     const sprites = {
       purpleDot: createSoftStarSprite('192, 132, 252', false),
@@ -142,30 +151,60 @@ export default function StarfieldCanvas({
       goldStar: createSoftStarSprite('253, 224, 71', true),
       whiteStar: createSoftStarSprite('255, 255, 255', true),
       mouseGlow: createMouseGlowSprite(),
+      nebulaPurple: createNebulaSprite('124, 58, 237', 0.16),
+      nebulaGold: createNebulaSprite('245, 158, 11', 0.09),
       whiteStreak: createStreakSprite('255, 255, 255'),
       goldStreak: createStreakSprite('253, 224, 71'),
       purpleStreak: createStreakSprite('192, 132, 252'),
     };
 
     const colors = ['167, 139, 250', '129, 140, 248', '252, 211, 77', '244, 114, 182'];
-    // 为每颗背景星增加脉冲动量 (pvx, pvy) 与归一化锚点 (u, v)，支持超新星炸散、双子星弹弓甩飞与重置归位！
-    const bgStars = Array.from({ length: 125 }, () => {
+    // 为每颗背景星增加景深层次 (depth)、自然闪烁相位与脉冲动量 (pvx, pvy)
+    const bgStars = Array.from({ length: 132 }, () => {
       const u = Math.random();
       const v = Math.random();
+      const depth = 0.35 + Math.random() * 0.65;
       return {
         u,
         v,
-        x: u * window.innerWidth,
-        y: v * window.innerHeight,
-        baseR: Math.random() * 1.3 + 0.45,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: (Math.random() - 0.5) * 0.25,
+        depth,
+        x: u * prevW,
+        y: v * prevH,
+        baseR: (Math.random() * 1.15 + 0.4) * (0.65 + depth * 0.5),
+        vx: (Math.random() - 0.5) * 0.24 * depth,
+        vy: (Math.random() - 0.5) * 0.24 * depth,
         pvx: 0, // 附加物理动量 X（用于爆炸冲击与引力弹弓甩飞）
         pvy: 0, // 附加物理动量 Y
         color: colors[Math.floor(Math.random() * colors.length)],
-        baseAlpha: Math.random() * 0.4 + 0.15,
+        baseAlpha: (Math.random() * 0.36 + 0.16) * (0.6 + depth * 0.4),
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.0012 + Math.random() * 0.0022,
       };
     });
+
+    const resize = () => {
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = nextW * dpr;
+      canvas.height = nextH * dpr;
+      canvas.style.width = `${nextW}px`;
+      canvas.style.height = `${nextH}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (prevW > 0 && prevH > 0 && (nextW !== prevW || nextH !== prevH)) {
+        const sx = nextW / prevW;
+        const sy = nextH / prevH;
+        for (const s of bgStars) {
+          s.x *= sx;
+          s.y *= sy;
+        }
+      }
+      prevW = nextW;
+      prevH = nextH;
+    };
+    resize();
+    window.addEventListener('resize', resize);
 
     let particles = [];
     let haloWaves = [];
@@ -279,7 +318,10 @@ export default function StarfieldCanvas({
       }
       prevStage = curStage;
 
-      // 1. 鼠标柔和深空星云光晕（预渲染离屏精灵绘制）
+      // 1. 深空星云大气底层 + 鼠标柔和星云光晕（全离屏精灵，零逐帧渐变开销）
+      const nebW = Math.max(w * 0.72, 460);
+      ctx.drawImage(sprites.nebulaPurple, cx - nebW * 0.62 + nx * -16, cy - nebW * 0.54 + ny * -14, nebW, nebW);
+      ctx.drawImage(sprites.nebulaGold, cx - nebW * 0.22 + nx * -10, cy - nebW * 0.42 + ny * -10, nebW * 0.85, nebW * 0.85);
       if (mActive) {
         ctx.drawImage(sprites.mouseGlow, mx - 270, my - 270, 540, 540);
       }
@@ -301,7 +343,8 @@ export default function StarfieldCanvas({
         : selectedCore === 'viikly'
         ? Math.min(w * 0.22, 260)
         : 0;
-      const targetShiftY = isMobile && selectedCore ? -h * 0.20 : 0;
+      // 移动端锁定星核时，将双子星轨道锚点抬升至上半屏观测窗，避免与底部玻璃卡片碰撞
+      const targetShiftY = isMobile && selectedCore ? -h * 0.245 : 0;
 
       const shiftLerp = lerpFactor(0.07);
       anchorShiftX += (targetShiftX - anchorShiftX) * shiftLerp;
@@ -366,7 +409,16 @@ export default function StarfieldCanvas({
           E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
         }
 
-        const a = responsiveScale * (isMobile && selectedCore ? 0.175 : 0.235) * unfold;
+        // 竖屏窄视口下严格约束半长轴，保证远星点 apastron = a*(1+e) 与伴星轨道均落在安全边距内
+        const desktopA = responsiveScale * 0.235;
+        const mobileMaxUnlockedA = (w * 0.34) / (1 + e);
+        const mobileMaxLockedA = (w * 0.36) / (1.65 * (1 + e));
+        const baseA = isMobile
+          ? selectedCore
+            ? Math.min(minDim * 0.13, mobileMaxLockedA)
+            : Math.min(minDim * 0.19, mobileMaxUnlockedA)
+          : desktopA;
+        const a = baseA * unfold;
         const b = a * Math.sqrt(1 - e * e);
         const orbX = a * (Math.cos(E) - e);
         const orbY = b * Math.sin(E);
@@ -451,7 +503,8 @@ export default function StarfieldCanvas({
           s.y += (dyC * 0.055 + dxC * 0.02) * step;
         }
 
-        let alpha = s.baseAlpha;
+        const twinkle = reducedMotion ? 1 : 0.78 + 0.22 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
+        let alpha = s.baseAlpha * twinkle;
         let radius = s.baseR;
 
         // 核心区阶段：双子星对周围小粒子的「引力吸引 + 近星点弹弓甩飞」！
@@ -888,13 +941,55 @@ export default function StarfieldCanvas({
         ctx.drawImage(sprites.goldStar, starBx - sizeB / 2, starBy - sizeB / 2, sizeB, sizeB);
 
         if (curStage === 'core' && !selectedCore && postSec > 0.6) {
-          ctx.font = "500 11px 'JetBrains Mono', monospace";
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.font = isMobile ? "500 10px 'JetBrains Mono', monospace" : "500 11px 'JetBrains Mono', monospace";
           ctx.textAlign = 'center';
-          ctx.fillStyle = isHoverA ? 'rgba(243, 232, 255, 0.95)' : 'rgba(216, 180, 254, 0.55)';
-          ctx.fillText('✦ ASTER [CLICK]', starAx, starAy + 36);
+          ctx.textBaseline = 'middle';
 
-          ctx.fillStyle = isHoverB ? 'rgba(254, 249, 195, 0.95)' : 'rgba(253, 224, 71, 0.55)';
-          ctx.fillText('✦ VIIKLY [CLICK]', starBx, starBy + 36);
+          const drawClampedStarLabel = (text, rawX, rawY, textColor, borderColor, isHovered) => {
+            const padX = isMobile ? 8 : 10;
+            const pillH = isMobile ? 20 : 22;
+            const textW = ctx.measureText(text).width;
+            const pillW = textW + padX * 2;
+            const safeX = Math.max(pillW / 2 + 12, Math.min(w - pillW / 2 - 12, rawX));
+            const safeY = Math.max(78, Math.min(h - 92, rawY));
+
+            const rx = safeX - pillW / 2;
+            const ry = safeY - pillH / 2;
+            const r = pillH / 2;
+
+            ctx.beginPath();
+            ctx.roundRect(rx, ry, pillW, pillH, r);
+            ctx.fillStyle = isHovered ? 'rgba(13, 10, 34, 0.86)' : 'rgba(8, 6, 22, 0.62)';
+            ctx.fill();
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = isHovered ? 1.1 : 0.75;
+            ctx.stroke();
+
+            ctx.fillStyle = textColor;
+            ctx.fillText(text, safeX, safeY + 0.5);
+          };
+
+          const labelA = isMobile ? '✦ ASTER' : '✦ ASTER [CLICK]';
+          const labelB = isMobile ? '✦ VIIKLY' : '✦ VIIKLY [CLICK]';
+          drawClampedStarLabel(
+            labelA,
+            starAx,
+            starAy + (isMobile ? 32 : 38),
+            isHoverA ? 'rgba(245, 238, 255, 0.98)' : 'rgba(216, 180, 254, 0.85)',
+            isHoverA ? 'rgba(192, 132, 252, 0.72)' : 'rgba(192, 132, 252, 0.28)',
+            isHoverA,
+          );
+          drawClampedStarLabel(
+            labelB,
+            starBx,
+            starBy + (isMobile ? 32 : 38),
+            isHoverB ? 'rgba(254, 249, 195, 0.98)' : 'rgba(253, 224, 71, 0.85)',
+            isHoverB ? 'rgba(253, 224, 71, 0.72)' : 'rgba(253, 224, 71, 0.28)',
+            isHoverB,
+          );
+          ctx.restore();
         }
 
         ctx.restore();
@@ -912,6 +1007,9 @@ export default function StarfieldCanvas({
         hw.alpha *= waveAlphaDecay;
       });
 
+      if (particles.length > 240) {
+        particles = particles.slice(-240);
+      }
       particles = particles.filter((pt) => pt.alpha > 0.015);
       particles.forEach((pt) => {
         ctx.globalAlpha = pt.alpha;

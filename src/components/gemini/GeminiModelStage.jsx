@@ -11,6 +11,27 @@ const AMBIENT_COUNT = 44;
 const BURST_COUNT = 24;
 const BURST_DURATION = 0.85;
 
+// 模块级单飞缓存：避免 StrictMode 双挂载或 3D/2.5D 切换时重复请求或触发 HEAD ERR_ABORTED
+let cachedModelBufferPromise = null;
+function loadModelBuffer() {
+  if (!cachedModelBufferPromise) {
+    cachedModelBufferPromise = fetch(MODEL_URL)
+      .then((res) => {
+        const ct = res.headers.get('content-type') || '';
+        // 文件缺失时开发服与 SPA 回退都会返回 200 text/html，提前拦截
+        if (!res.ok || ct.includes('text/html')) {
+          throw new Error('model missing');
+        }
+        return res.arrayBuffer();
+      })
+      .catch((err) => {
+        cachedModelBufferPromise = null;
+        throw err;
+      });
+  }
+  return cachedModelBufferPromise;
+}
+
 const MOOD_RIM = {
   normal: { color: new THREE.Color(0xa78bfa), intensity: 0.34 },
   happy: { color: new THREE.Color(0xfcd34d), intensity: 0.62 },
@@ -518,7 +539,6 @@ export default function GeminiModelStage({
     let currentRimIntensity = MOOD_RIM.normal.intensity;
     const targetCursorLightColor = new THREE.Color();
 
-    const abortController = new AbortController();
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
 
@@ -531,20 +551,16 @@ export default function GeminiModelStage({
 
     const timeoutId = setTimeout(() => {
       timedOut = true;
-      abortController.abort();
       fail();
     }, LOAD_TIMEOUT);
 
-    fetch(MODEL_URL, { method: 'HEAD', signal: abortController.signal })
-      .then((res) => {
-        const ct = res.headers.get('content-type') || '';
-        // 文件缺失时开发服与 SPA 回退都会返回 200 text/html，提前拦截
-        if (!res.ok || ct.includes('text/html')) {
-          throw new Error('model missing');
-        }
-        return loader.loadAsync(MODEL_URL);
+    loadModelBuffer()
+      .then((buffer) => {
+        if (disposed || timedOut) return null;
+        return loader.parseAsync(buffer.slice(0), '');
       })
       .then((gltf) => {
+        if (!gltf) return;
         if (disposed || timedOut) {
           disposeModelTree(gltf.scene);
           return;
@@ -701,6 +717,8 @@ gl_FragColor.rgb = graded;`,
         controls.minPolarAngle = polar;
         controls.maxPolarAngle = polar;
 
+        // 先完成首帧渲染，再通知舞台切换显隐，彻底避免白屏/空画布闪烁
+        renderer.render(scene, camera);
         onStatusRef.current?.('ready');
       })
       .catch(fail);
@@ -789,11 +807,27 @@ gl_FragColor.rgb = graded;`,
     renderer.domElement.addEventListener('pointerdown', onCanvasPointerDown);
     renderer.domElement.addEventListener('pointerup', onCanvasPointerUp);
 
-    // 10. 渲染循环与视口/后台自动暂停
+    // 10. 渲染循环与视口/后台/上下文丢失自动暂停
     const clock = new THREE.Clock();
     let elapsedT = 0;
     let animId = null;
     let inView = true;
+    let contextLost = false;
+
+    const onContextLost = (e) => {
+      e.preventDefault();
+      contextLost = true;
+      if (animId !== null) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      updateLoop();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
 
     const consumePendingReaction = () => {
       const pending = pendingReactionRef.current;
@@ -833,7 +867,7 @@ gl_FragColor.rgb = graded;`,
     };
 
     const animate = () => {
-      if (disposed || !inView || document.visibilityState === 'hidden') {
+      if (disposed || contextLost || !inView || document.visibilityState === 'hidden') {
         animId = null;
         return;
       }
@@ -953,7 +987,7 @@ gl_FragColor.rgb = graded;`,
     };
 
     const updateLoop = () => {
-      const shouldRun = !disposed && inView && document.visibilityState !== 'hidden';
+      const shouldRun = !disposed && !contextLost && inView && document.visibilityState !== 'hidden';
       if (shouldRun && animId === null) {
         clock.getDelta();
         animId = requestAnimationFrame(animate);
@@ -992,7 +1026,6 @@ gl_FragColor.rgb = graded;`,
     return () => {
       disposed = true;
       clearTimeout(timeoutId);
-      abortController.abort();
       if (animId !== null) cancelAnimationFrame(animId);
 
       io.disconnect();
@@ -1001,6 +1034,8 @@ gl_FragColor.rgb = graded;`,
       document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.domElement.removeEventListener('pointerdown', onCanvasPointerDown);
       renderer.domElement.removeEventListener('pointerup', onCanvasPointerUp);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.removeEventListener('start', onControlStart);
       controls.removeEventListener('end', onControlEnd);
 
@@ -1030,8 +1065,11 @@ gl_FragColor.rgb = graded;`,
       envTex.dispose();
       envTarget.dispose();
       pmrem.dispose();
+      const gl = renderer.getContext?.();
       renderer.dispose();
-      renderer.forceContextLoss();
+      if (!gl?.isContextLost?.()) {
+        renderer.forceContextLoss();
+      }
       renderer.domElement.remove();
     };
   }, []);

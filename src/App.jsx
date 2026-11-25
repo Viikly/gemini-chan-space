@@ -11,13 +11,19 @@ const ViiklyPage = lazy(preloadViikly);
 
 function PageFallback() {
   return (
-    <div className="min-h-[100dvh] w-full bg-[#060512] flex items-center justify-center text-xs font-mono-tech tracking-[0.25em] text-purple-300/70">
+    <div className="min-h-[100dvh] w-full bg-[#060512] flex items-center justify-center text-xs font-mono-tech tracking-[0.25em] text-purple-300/75">
       <span className="animate-pulse">✦ WARPING TO SECTOR...</span>
     </div>
   );
 }
 
 const KNOWN_ROUTES = ['/', '/aster', '/viikly'];
+const ROUTE_TITLES = {
+  '/': 'aster.viikly.com · 星穹观测站',
+  '/aster': 'Aster 灵感观测台 · aster.viikly.com',
+  '/viikly': 'Viikly 极客造物局 · aster.viikly.com',
+};
+
 const normalizePath = (p) => {
   const s = (p || '/').replace(/\/+$/, '') || '/';
   return KNOWN_ROUTES.includes(s) ? s : '/';
@@ -38,6 +44,8 @@ export default function App() {
   const routeRef = useRef(route);
   useEffect(() => {
     routeRef.current = route;
+    document.title = ROUTE_TITLES[route] || ROUTE_TITLES['/'];
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [route]);
 
   const stageRef = useRef('idle');
@@ -61,27 +69,32 @@ export default function App() {
   // 执行曲率跃迁并跳转到独立页面（同步更新浏览器 URL History！）
   const navigateToPage = useCallback((targetPath) => {
     if (warpTimerRef.current) return;
+    if (targetPath === '/aster') preloadAster();
+    if (targetPath === '/viikly') preloadViikly();
     setWarpingTo(targetPath);
     warpTimerRef.current = setTimeout(() => {
       warpTimerRef.current = null;
       window.history.pushState({}, '', targetPath);
       setRoute(targetPath);
       setWarpingTo(null);
-    }, 420);
+    }, 340);
   }, []);
 
   // 从独立子页面返回星轨总枢纽时，直接停留在已唤醒的 core 双子星视野！
-  const handleBackToHub = useCallback((focusCore = null) => {
-    clearTimeout(warpTimerRef.current);
-    warpTimerRef.current = null;
-    setWarpingTo(null);
-    window.history.pushState({}, '', '/');
-    setRoute('/');
-    timingRef.current.burstStart = performance.now() - 5000;
-    stageRef.current = 'core';
-    setStage('core');
-    handleSelectCore(focusCore);
-  }, [handleSelectCore]);
+  const handleBackToHub = useCallback(
+    (focusCore = null) => {
+      clearTimeout(warpTimerRef.current);
+      warpTimerRef.current = null;
+      setWarpingTo(null);
+      window.history.pushState({}, '', '/');
+      setRoute('/');
+      timingRef.current.burstStart = performance.now() - 5000;
+      stageRef.current = 'core';
+      setStage('core');
+      handleSelectCore(focusCore);
+    },
+    [handleSelectCore],
+  );
 
   // 监听浏览器原生后退/前进按钮
   useEffect(() => {
@@ -141,10 +154,13 @@ export default function App() {
     handleSelectCore(null);
   }, [handleSelectCore]);
 
-  useEffect(() => () => {
-    clearTimers();
-    clearTimeout(warpTimerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      clearTimers();
+      clearTimeout(warpTimerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (route !== '/') return;
@@ -218,6 +234,10 @@ export default function App() {
     };
     const onKeyDown = (e) => {
       if (stageRef.current === 'idle' && (e.key === 'Enter' || e.key === ' ')) {
+        // 避免劫持已聚焦按钮/彩蛋胶囊的原生键盘激活
+        if (e.target instanceof Element && e.target.closest('button, a, input, textarea, select, [role="button"]')) {
+          return;
+        }
         e.preventDefault();
         triggerEnter();
       } else if (stageRef.current === 'core' && e.key === 'Escape') {
@@ -244,7 +264,7 @@ export default function App() {
   // ==================== 独立多页面路由渲染 ====================
   if (route === '/aster') {
     return (
-      <div className={`transition-opacity duration-300 ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
+      <div className={`transition-opacity duration-300 ease-out ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
         <Suspense fallback={<PageFallback />}>
           <AsterPage
             onBack={() => handleBackToHub('aster')}
@@ -257,7 +277,7 @@ export default function App() {
 
   if (route === '/viikly') {
     return (
-      <div className={`transition-opacity duration-300 ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
+      <div className={`transition-opacity duration-300 ease-out ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
         <Suspense fallback={<PageFallback />}>
           <ViiklyPage
             onBack={() => handleBackToHub('viikly')}
@@ -272,12 +292,8 @@ export default function App() {
   return (
     <div
       ref={hubRef}
-      className={`relative h-[100dvh] w-full bg-[#060512] text-slate-100 overflow-hidden select-none transition-all duration-400 ${
-        warpingTo
-          ? 'scale-[1.65] opacity-0 blur-md brightness-200'
-          : stage === 'burst'
-          ? 'scale-[1.035]'
-          : 'scale-100'
+      className={`relative h-[100dvh] w-full bg-[#060512] text-slate-100 overflow-hidden select-none transition-transform duration-300 ease-out ${
+        warpingTo ? 'scale-[1.12]' : stage === 'burst' ? 'scale-[1.025]' : 'scale-100'
       }`}
     >
       <StarfieldCanvas
@@ -288,8 +304,25 @@ export default function App() {
         onSelectCore={handleSelectCore}
       />
 
+      {/* GPU 合成曲率跃迁光幕（避免全屏 canvas filter:blur 掉帧） */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-50 transition-opacity duration-300 ease-out ${
+          warpingTo ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          background:
+            warpingTo === '/viikly'
+              ? 'radial-gradient(circle at center, rgba(253,224,71,0.34) 0%, rgba(18,14,12,0.92) 55%, #060512 100%)'
+              : 'radial-gradient(circle at center, rgba(192,132,252,0.38) 0%, rgba(14,10,36,0.92) 55%, #060512 100%)',
+        }}
+      />
+
       {/* 顶部星穹状态栏 */}
-      <nav className="relative z-20 flex items-center justify-between px-4 sm:px-10 py-4 sm:py-6 max-w-6xl mx-auto">
+      <nav
+        aria-label="主导航"
+        className="relative z-20 flex items-center justify-between px-4 sm:px-10 py-4 sm:py-6 max-w-6xl mx-auto"
+      >
         <div className="flex items-center gap-2 text-xs sm:text-sm tracking-wider text-purple-100/90 font-medium">
           <span className="inline-block w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_10px_#fcd34d]" />
           <span>
@@ -297,7 +330,7 @@ export default function App() {
             <span className="text-purple-400">{GEMINI_CONFIG.rootDomain}</span>
           </span>
         </div>
-        <div className="text-[10px] sm:text-[11px] text-slate-500 tracking-[0.18em] font-mono-tech">
+        <div className="text-[10px] sm:text-[11px] text-slate-400/80 tracking-[0.18em] font-mono-tech">
           {GEMINI_CONFIG.codeName}
         </div>
       </nav>
@@ -305,31 +338,37 @@ export default function App() {
       {stage !== 'core' ? (
         <LandingHero stage={stage} onEnter={triggerEnter} />
       ) : (
-        <section className="relative z-10 flex flex-col justify-between min-h-[calc(100dvh-72px)] sm:min-h-[calc(100dvh-88px)] max-w-6xl mx-auto px-4 sm:px-10 pb-5 sm:pb-8 pointer-events-none animate-[fadeIn_0.7s_ease-out]">
+        <section className="obs-hud-enter relative z-10 flex flex-col justify-between h-[calc(100dvh-56px)] sm:h-[calc(100dvh-76px)] max-w-6xl mx-auto px-4 sm:px-10 pb-5 sm:pb-8 pointer-events-none">
           {/* 顶部参考系状态切换胶囊 */}
           <div className="flex flex-col items-center gap-2 mt-0.5 pointer-events-auto">
             <div
               data-ui-layer
-              className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-white/[0.03] border border-purple-400/20 backdrop-blur-xl shadow-[0_0_30px_rgba(168,85,247,0.12)] max-w-full"
+              role="group"
+              aria-label="双子星参考系切换"
+              className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-[#09071a]/80 border border-purple-300/20 backdrop-blur-2xl shadow-[0_12px_36px_-10px_rgba(4,2,14,0.85),0_1px_0_rgba(255,255,255,0.08)_inset] max-w-full"
             >
               <button
+                type="button"
+                aria-pressed={selectedCore === 'aster'}
                 onClick={() => handleSelectCore('aster')}
-                className={`px-2.5 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-3 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 ${
                   selectedCore === 'aster'
-                    ? 'bg-purple-500/30 text-purple-100 border border-purple-300/60 shadow-[0_0_20px_rgba(168,85,247,0.4)]'
-                    : 'text-slate-400 hover:text-purple-200'
+                    ? 'bg-purple-500/28 text-purple-50 border border-purple-300/50 shadow-[0_0_18px_rgba(168,85,247,0.28)]'
+                    : 'border border-transparent text-slate-300/80 hover:text-purple-100'
                 }`}
               >
                 <span>✦ ASTER</span>
-                <span className="hidden sm:inline"> 参考系 (紫星锚定)</span>
+                <span className="hidden sm:inline"> 参考系 · 紫星锚定</span>
               </button>
 
               <button
+                type="button"
+                aria-pressed={selectedCore === null}
                 onClick={() => handleSelectCore(null)}
-                className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
+                className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all duration-200 cursor-pointer flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   selectedCore === null
-                    ? 'bg-white/10 text-white border border-white/25'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-white/12 text-white border border-white/25'
+                    : 'border border-transparent text-slate-300/80 hover:text-white'
                 }`}
               >
                 <Orbit className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
@@ -337,224 +376,224 @@ export default function App() {
               </button>
 
               <button
+                type="button"
+                aria-pressed={selectedCore === 'viikly'}
                 onClick={() => handleSelectCore('viikly')}
-                className={`px-2.5 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-3 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 ${
                   selectedCore === 'viikly'
-                    ? 'bg-amber-400/25 text-amber-100 border border-amber-300/60 shadow-[0_0_20px_rgba(252,211,77,0.35)]'
-                    : 'text-slate-400 hover:text-amber-200'
+                    ? 'bg-amber-400/22 text-amber-50 border border-amber-300/50 shadow-[0_0_18px_rgba(252,211,77,0.24)]'
+                    : 'border border-transparent text-slate-300/80 hover:text-amber-100'
                 }`}
               >
                 <span>✦ VIIKLY</span>
-                <span className="hidden sm:inline"> 参考系 (黄星锚定)</span>
+                <span className="hidden sm:inline"> 参考系 · 金星锚定</span>
               </button>
             </div>
           </div>
 
-          {/* 中央/下半屏区域 */}
-          <div className="relative flex items-end md:items-center justify-between my-auto min-h-[300px] sm:min-h-[340px] w-full">
+          {/* 中央/下半屏区域：移动端面板自然贴底，为上半屏双子星轨道留出充裕观测窗 */}
+          <div className="relative flex flex-1 items-end md:items-center justify-between py-2 sm:py-4 w-full min-h-0">
             {selectedCore === null && (
               <>
-                <div className="hidden lg:flex flex-col items-start gap-3 opacity-45">
-                  <div className="w-3 h-[1px] bg-purple-400" />
-                  <div className="h-28 border-l border-dashed border-purple-400/40 pl-3 flex flex-col justify-between text-[10px] font-mono-tech text-purple-200/70 tracking-[0.2em]">
+                <div className="hidden lg:flex flex-col items-start gap-3 opacity-55">
+                  <div className="w-3 h-px bg-purple-400/80" />
+                  <div className="h-28 border-l border-dashed border-purple-400/35 pl-3 flex flex-col justify-between text-[10px] font-mono-tech text-purple-200/75 tracking-[0.2em]">
                     <span>RA 04h 22m</span>
-                    <span className="text-amber-300/80">✦ CLICK STAR TO LOCK</span>
+                    <span className="text-amber-300/85">✦ CLICK STAR TO LOCK</span>
                     <span>DEC +16° 30&apos;</span>
                   </div>
-                  <div className="w-3 h-[1px] bg-purple-400" />
+                  <div className="w-3 h-px bg-purple-400/80" />
                 </div>
 
-                <div className="hidden lg:flex flex-col items-end gap-3 opacity-45 ml-auto">
-                  <div className="w-3 h-[1px] bg-amber-300" />
-                  <div className="h-28 border-r border-dashed border-amber-300/40 pr-3 flex flex-col justify-between items-end text-[10px] font-mono-tech text-amber-200/70 tracking-[0.2em]">
+                <div className="hidden lg:flex flex-col items-end gap-3 opacity-55 ml-auto">
+                  <div className="w-3 h-px bg-amber-300/80" />
+                  <div className="h-28 border-r border-dashed border-amber-300/35 pr-3 flex flex-col justify-between items-end text-[10px] font-mono-tech text-amber-200/75 tracking-[0.2em]">
                     <span>SYS · GEMINI-IV</span>
-                    <span className="text-purple-300/80">KEPLER 2-BODY ✦</span>
+                    <span className="text-purple-300/85">KEPLER 2-BODY ✦</span>
                     <span>EPOCH J2026.9</span>
                   </div>
-                  <div className="w-3 h-[1px] bg-amber-300" />
+                  <div className="w-3 h-px bg-amber-300/80" />
                 </div>
               </>
             )}
 
-            {/* 选中紫星 (Aster) -> 点击直接曲率跃迁跳转至 /aster 独立长页面！ */}
+            {/* 选中紫星 (Aster) -> 跃迁至 /aster 独立长页面 */}
             {selectedCore === 'aster' && (
               <div
                 key="aster-panel"
                 data-ui-layer
-                className="holo-pop-right pointer-events-auto mx-auto md:ml-auto md:mr-10 mt-44 md:mt-0 w-full max-w-md p-5 sm:p-8 rounded-3xl bg-[#0d0a22]/85 border border-purple-300/50 backdrop-blur-2xl shadow-[0_0_70px_rgba(168,85,247,0.32)] relative overflow-hidden"
+                className="holo-pop-right obs-panel pointer-events-auto mx-auto md:ml-auto md:mr-6 lg:mr-10 mt-auto mb-1 md:my-0 w-full max-w-md p-5 sm:p-7 rounded-[28px] border-purple-300/30 relative overflow-hidden"
               >
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-purple-400 to-amber-300" />
-                <div className="flex items-center justify-between mb-3.5 sm:mb-5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-purple-500/25 border border-purple-300/50 flex items-center justify-center text-purple-200 shadow-[0_0_25px_rgba(168,85,247,0.4)] shrink-0">
-                      <Compass className="w-5 h-5 sm:w-6 sm:h-6" />
+                <div className="pointer-events-none absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-purple-300/80 to-amber-300/60" />
+                <div className="flex items-center justify-between gap-2 mb-3.5 sm:mb-5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-purple-500/20 border border-purple-300/35 flex items-center justify-center text-purple-200 shadow-[0_0_20px_rgba(168,85,247,0.25)] shrink-0">
+                      <Compass className="w-5 h-5" />
                     </div>
-                    <div>
-                      <div className="text-[9px] sm:text-[10px] font-mono-tech tracking-[0.18em] text-purple-300">
-                        REFERENCE FRAME · CORE ALPHA
+                    <div className="min-w-0">
+                      <div className="text-[9px] sm:text-[10px] font-mono-tech tracking-[0.18em] text-purple-300/90 whitespace-nowrap">
+                        CORE ALPHA · LOCKED FRAME
                       </div>
-                      <h3 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider">Aster 灵感观测台</h3>
+                      <h3 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider leading-tight">
+                        Aster 灵感观测台
+                      </h3>
                     </div>
                   </div>
-                  <span className="text-[9px] sm:text-[10px] font-mono-tech px-2.5 py-1 rounded-full bg-purple-500/20 border border-purple-300/30 text-purple-200">
+                  <span className="shrink-0 text-[9px] sm:text-[10px] font-mono-tech px-2.5 py-1 rounded-full bg-purple-500/18 border border-purple-300/30 text-purple-200">
                     LOCKED
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed mb-4 sm:mb-6 font-light">
-                  已切换至<strong>「蓝紫星核 · Aster 静止参考系」</strong>喵！点击下方跃迁按钮即可直接进入本小姐的独立全屏星域页面（含角色立绘画廊、完整手记专栏与共鸣电台）～
+                <p className="text-xs sm:text-sm text-slate-200/85 leading-relaxed mb-4 sm:mb-5 font-light">
+                  已切换至<strong className="text-purple-100 font-medium">「蓝紫星核 · Aster 静止参考系」</strong>喵！跃迁即可进入独立观测站，解锁 3D/2.5D 立绘画廊、星际手记与深夜共鸣电台。
                 </p>
 
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6 text-left">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-5 text-left">
                   <button
                     type="button"
                     onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
-                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0a22] transition cursor-pointer"
+                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/18 border border-white/10 hover:border-purple-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 transition-all duration-200 cursor-pointer"
                   >
-                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300 mb-0.5">GALLERY & LOGS ↗</div>
-                    <div className="text-xs font-medium text-white">立绘图鉴与星际手记</div>
+                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300/90 mb-0.5 whitespace-nowrap">
+                      GALLERY &amp; LOGS ↗
+                    </div>
+                    <div className="text-xs font-medium text-white whitespace-nowrap">立绘图鉴与手记</div>
                   </button>
                   <button
                     type="button"
                     onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
-                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0a22] transition cursor-pointer"
+                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/18 border border-white/10 hover:border-purple-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 transition-all duration-200 cursor-pointer"
                   >
-                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300 mb-0.5">RADIO STATION ↗</div>
-                    <div className="text-xs font-medium text-white">二次元美学与歌单</div>
+                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300/90 mb-0.5 whitespace-nowrap">
+                      RADIO STATION ↗
+                    </div>
+                    <div className="text-xs font-medium text-white whitespace-nowrap">二次元美学歌单</div>
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
                   <button
+                    type="button"
                     onClick={() => handleSelectCore(null)}
-                    className="text-xs text-slate-400 hover:text-purple-200 font-mono-tech tracking-wider transition cursor-pointer"
+                    className="text-xs text-slate-400 hover:text-purple-200 font-mono-tech tracking-wider transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/70 rounded"
                   >
-                    ← 返回自由视野
+                    ← 自由视野
                   </button>
                   <button
+                    type="button"
                     onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
-                    className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-purple-500/30 hover:bg-purple-500/45 border border-purple-300/50 text-xs text-white tracking-widest transition shadow-[0_0_25px_rgba(168,85,247,0.35)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-purple-500/28 hover:bg-purple-500/42 active:scale-[0.98] border border-purple-300/50 text-xs text-white tracking-widest transition-all duration-200 shadow-[0_8px_24px_-6px_rgba(168,85,247,0.45)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-200"
                   >
-                    <span>跃迁至观测台主页</span>
-                    <ArrowUpRight className="w-4 h-4 text-amber-300" />
+                    <span>跃迁至观测台</span>
+                    <ArrowUpRight className="w-4 h-4 text-amber-300 shrink-0" />
                   </button>
                 </div>
               </div>
             )}
 
-            {/* 选中黄星 (Viikly) -> 点击直接曲率跃迁跳转至 /viikly 独立长页面！ */}
+            {/* 选中黄星 (Viikly) -> 跃迁至 /viikly 独立长页面 */}
             {selectedCore === 'viikly' && (
               <div
                 key="viikly-panel"
                 data-ui-layer
-                className="holo-pop-left pointer-events-auto mx-auto md:mr-auto md:ml-10 mt-44 md:mt-0 w-full max-w-md p-5 sm:p-8 rounded-3xl bg-[#161108]/85 border border-amber-300/50 backdrop-blur-2xl shadow-[0_0_70px_rgba(252,211,77,0.25)] relative overflow-hidden"
+                className="holo-pop-left obs-panel-gold pointer-events-auto mx-auto md:mr-auto md:ml-6 lg:ml-10 mt-auto mb-1 md:my-0 w-full max-w-md p-5 sm:p-7 rounded-[28px] border-amber-300/30 relative overflow-hidden"
               >
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-300 via-purple-400 to-transparent" />
-                <div className="flex items-center justify-between mb-3.5 sm:mb-5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-amber-300 shadow-[0_0_25px_rgba(252,211,77,0.35)] shrink-0">
-                      <Terminal className="w-5 h-5 sm:w-6 sm:h-6" />
+                <div className="pointer-events-none absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-amber-300/75 via-purple-300/50 to-transparent" />
+                <div className="flex items-center justify-between gap-2 mb-3.5 sm:mb-5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-400/18 border border-amber-300/35 flex items-center justify-center text-amber-300 shadow-[0_0_20px_rgba(252,211,77,0.22)] shrink-0">
+                      <Terminal className="w-5 h-5" />
                     </div>
-                    <div>
-                      <div className="text-[9px] sm:text-[10px] font-mono-tech tracking-[0.18em] text-amber-300">
-                        REFERENCE FRAME · CORE BETA
+                    <div className="min-w-0">
+                      <div className="text-[9px] sm:text-[10px] font-mono-tech tracking-[0.18em] text-amber-300/90 whitespace-nowrap">
+                        CORE BETA · LOCKED FRAME
                       </div>
-                      <h3 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider">Viikly 极客造物局</h3>
+                      <h3 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider leading-tight">
+                        Viikly 极客造物局
+                      </h3>
                     </div>
                   </div>
-                  <span className="text-[9px] sm:text-[10px] font-mono-tech px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-200">
+                  <span className="shrink-0 text-[9px] sm:text-[10px] font-mono-tech px-2.5 py-1 rounded-full bg-amber-400/18 border border-amber-300/30 text-amber-200">
                     LOCKED
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed mb-4 sm:mb-6 font-light">
-                  已切换至<strong>「香槟金星核 · Viikly 静止参考系」</strong>！点击下方按钮即可跃迁至独立工程实验室长页面，查看完整的机器人仿真与全栈项目档案！
+                <p className="text-xs sm:text-sm text-slate-200/85 leading-relaxed mb-4 sm:mb-5 font-light">
+                  已切换至<strong className="text-amber-100 font-medium">「香槟金星核 · Viikly 静止参考系」</strong>！跃迁进入工程实验室档案，查阅机器人仿真与全栈 AI 造物项目。
                 </p>
 
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6 text-left">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-5 text-left">
                   <button
                     type="button"
                     onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
-                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#161108] transition cursor-pointer"
+                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/16 border border-white/10 hover:border-amber-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 transition-all duration-200 cursor-pointer"
                   >
-                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300 mb-0.5">ROBOTICS & SIM ↗</div>
-                    <div className="text-xs font-medium text-white">机器人控制与仿真</div>
+                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300/90 mb-0.5 whitespace-nowrap">
+                      ROBOTICS &amp; SIM ↗
+                    </div>
+                    <div className="text-xs font-medium text-white whitespace-nowrap">机器人控制仿真</div>
                   </button>
                   <button
                     type="button"
                     onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
-                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#161108] transition cursor-pointer"
+                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/16 border border-white/10 hover:border-amber-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 transition-all duration-200 cursor-pointer"
                   >
-                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300 mb-0.5">FULL-STACK AI ↗</div>
-                    <div className="text-xs font-medium text-white">AI 极客工具与全栈造物</div>
+                    <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300/90 mb-0.5 whitespace-nowrap">
+                      FULL-STACK AI ↗
+                    </div>
+                    <div className="text-xs font-medium text-white whitespace-nowrap">全栈 AI 造物工具</div>
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
                   <button
+                    type="button"
                     onClick={() => handleSelectCore(null)}
-                    className="text-xs text-slate-400 hover:text-amber-200 font-mono-tech tracking-wider transition cursor-pointer"
+                    className="text-xs text-slate-400 hover:text-amber-200 font-mono-tech tracking-wider transition cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 rounded"
                   >
-                    ← 返回自由视野
+                    ← 自由视野
                   </button>
                   <button
+                    type="button"
                     onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
-                    className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-amber-400/25 hover:bg-amber-400/40 border border-amber-300/60 text-xs text-white tracking-widest transition shadow-[0_0_25px_rgba(252,211,77,0.3)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-amber-400/24 hover:bg-amber-400/38 active:scale-[0.98] border border-amber-300/50 text-xs text-white tracking-widest transition-all duration-200 shadow-[0_8px_24px_-6px_rgba(252,211,77,0.35)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
                   >
-                    <span>跃迁至造物局主页</span>
-                    <ArrowUpRight className="w-4 h-4 text-amber-300" />
+                    <span>跃迁至造物局</span>
+                    <ArrowUpRight className="w-4 h-4 text-amber-300 shrink-0" />
                   </button>
                 </div>
               </div>
             )}
           </div>
 
-          <style>{`
-            @keyframes holoPopRight {
-              0% { opacity: 0; transform: translateX(-70px) scale(0.85); filter: blur(10px); }
-              100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0px); }
-            }
-            @keyframes holoPopLeft {
-              0% { opacity: 0; transform: translateX(70px) scale(0.85); filter: blur(10px); }
-              100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0px); }
-            }
-            @keyframes holoPopUpMobile {
-              0% { opacity: 0; transform: translateY(50px) scale(0.92); filter: blur(8px); }
-              100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
-            }
-            .holo-pop-right { animation: holoPopRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-            .holo-pop-left { animation: holoPopLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-            @media (max-width: 767px) {
-              .holo-pop-right, .holo-pop-left {
-                animation: holoPopUpMobile 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-              }
-            }
-          `}</style>
-
           {/* 底部星图遥测栏 */}
-          <div className="flex items-end justify-between pointer-events-auto mt-3 sm:mt-0">
-            <div className="hidden sm:flex flex-col gap-1 text-[10px] font-mono-tech text-slate-500 tracking-[0.18em]">
-              <span className="text-purple-300/70">KEPLERIAN ORBIT TELEMETRY</span>
+          <div className="flex items-end justify-between pointer-events-auto mt-2 sm:mt-0">
+            <div className="hidden sm:flex flex-col gap-1 text-[10px] font-mono-tech text-slate-400/80 tracking-[0.18em]">
+              <span className="text-purple-300/80">KEPLERIAN ORBIT TELEMETRY</span>
               <span>ECCENTRICITY: e = 0.720 · INCLINATION: -12.6°</span>
             </div>
 
             <button
+              type="button"
               onClick={handleReset}
-              className="mx-auto sm:mx-0 inline-flex items-center gap-2 px-5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-white/[0.04] hover:bg-purple-500/15 border border-purple-300/30 text-xs text-purple-200 tracking-widest transition cursor-pointer"
+              className="mx-auto sm:mx-0 inline-flex items-center gap-2 px-5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#09071a]/75 hover:bg-purple-500/18 border border-purple-300/25 hover:border-purple-300/50 backdrop-blur-xl text-xs text-purple-100/90 tracking-widest transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/75"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>重返沉睡星壳 (Esc)</span>
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                重返沉睡星壳
+                <span className="hidden sm:inline ml-1 text-purple-300/65">(Esc)</span>
+              </span>
             </button>
 
-            <div className="hidden sm:flex flex-col items-end gap-1 text-[10px] font-mono-tech text-slate-500 tracking-[0.18em]">
-              <span className="text-amber-300/70">
-                FRAME: {selectedCore ? selectedCore.toUpperCase() + ' LOCKED' : 'BARYCENTER FREE'}
+            <div className="hidden sm:flex flex-col items-end gap-1 text-[10px] font-mono-tech text-slate-400/80 tracking-[0.18em]">
+              <span className="text-amber-300/80">
+                FRAME: {selectedCore ? `${selectedCore.toUpperCase()} LOCKED` : 'BARYCENTER FREE'}
               </span>
               <span>SLINGSHOT VELOCITY: 6.18x PERIASTRON</span>
             </div>
