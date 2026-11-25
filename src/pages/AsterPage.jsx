@@ -132,14 +132,14 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               </div>
 
               <h1 className="font-serif-title text-[1.78rem] sm:text-[2.3rem] xl:text-[2.45rem] text-white tracking-[0.05em] leading-[1.22] mb-4">
-                <span className="bg-gradient-to-r from-purple-100 via-white to-amber-200/95 bg-clip-text text-transparent">
+                <span className="block sm:inline bg-gradient-to-r from-purple-100 via-white to-amber-200/95 bg-clip-text text-transparent">
                   Aster
                 </span>
-                <span className="mx-2 text-purple-300/55">·</span>
-                <span className="inline-block whitespace-nowrap">星空猫娘的灵感观测台</span>
+                <span aria-hidden="true" className="hidden sm:inline mx-2 text-purple-300/55">·</span>
+                <span className="block sm:inline whitespace-nowrap">星空猫娘的灵感观测台</span>
               </h1>
 
-              <p className="text-[13.5px] sm:text-[15px] text-slate-300/86 leading-[1.82] font-light mb-6">
+              <p className="obs-text-balance max-w-[54ch] text-[13.5px] sm:text-[15px] text-slate-300/86 leading-[1.82] font-light mb-6">
                 “哼哼♡，欢迎来到本小姐的独立主星域！这里可不是刚才外面那个小弹窗能装得下的——不管是本小姐的衣装立绘图鉴、深夜碎碎念长文，还是陪你写代码时的摇滚电台，全都摆在这里啦！”
               </p>
 
@@ -202,7 +202,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                           <img
                             src={item.src}
                             alt=""
-                            decoding="async"
+                            loading="eager"
                             className="w-10 h-12 rounded-xl object-cover object-top shrink-0 border border-purple-300/30 bg-[#0b0720]"
                           />
                         ) : (

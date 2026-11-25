@@ -110,11 +110,11 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
           </div>
 
           <h1 className="font-serif-title text-[1.5rem] sm:text-[2.55rem] lg:text-[2.9rem] text-white tracking-[0.04em] sm:tracking-[0.05em] leading-[1.22] mb-4">
-            <span className="bg-gradient-to-r from-amber-200 via-white to-amber-100/90 bg-clip-text text-transparent">
+            <span className="block sm:inline bg-gradient-to-r from-amber-200 via-white to-amber-100/90 bg-clip-text text-transparent">
               Viikly
             </span>
-            <span className="mx-2 text-amber-300/55">·</span>
-            <span className="inline-block whitespace-nowrap">极客造物局与工程实验室</span>
+            <span aria-hidden="true" className="hidden sm:inline mx-2 text-amber-300/55">·</span>
+            <span className="block sm:inline whitespace-nowrap">极客造物局与工程实验室</span>
           </h1>
 
           <p className="text-[13.5px] sm:text-base text-slate-300/86 max-w-3xl leading-[1.82] font-light mb-7 sm:mb-8">
@@ -163,12 +163,14 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
                 className="obs-card-gold p-5 sm:p-8 rounded-3xl"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-mono-tech mb-4">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                     <span className="px-3 py-1 rounded-full bg-amber-400/14 border border-amber-300/35 text-amber-200 whitespace-nowrap shrink-0">
                       {proj.id}
                     </span>
                     <span className="text-purple-200/90">{proj.role}</span>
-                    <span className="text-slate-500 whitespace-nowrap">· {proj.period}</span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-slate-300/85 text-[11px] whitespace-nowrap">
+                      {proj.period}
+                    </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-emerald-300 whitespace-nowrap shrink-0">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -182,7 +184,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
                 <div className="text-xs font-mono-tech text-amber-200/88 mb-4 leading-relaxed">
                   ✦ {proj.highlight}
                 </div>
-                <p className="text-[13.5px] sm:text-sm text-slate-300/86 leading-[1.82] font-light mb-6">
+                <p className="obs-text-balance max-w-3xl text-[13.5px] sm:text-sm text-slate-300/86 leading-[1.82] font-light mb-6">
                   {proj.desc}
                 </p>
 
