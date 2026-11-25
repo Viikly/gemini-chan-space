@@ -1,29 +1,50 @@
-import { lazy, Suspense, useState, useRef, useCallback } from 'react';
+import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react';
 import { Heart, Rotate3d, Layers, Volume2, Loader2 } from 'lucide-react';
 import { useGeminiPersona } from '../hooks/useGeminiPersona';
-import GeminiSvgAvatar from './gemini/GeminiSvgAvatar';
+import GeminiHoloCard from './gemini/GeminiHoloCard';
+import { CHARACTER_GALLERY } from './gemini/characterForms';
 import { DIALOGUES } from './gemini/dialogues';
 import { detectWebGL, getPreferredAvatarMode } from '../utils/deviceCapability';
 
 const GeminiModelStage = lazy(() => import('./gemini/GeminiModelStage'));
 
-export default function InteractiveGeminiStage() {
+export default function InteractiveGeminiStage({
+  forms = CHARACTER_GALLERY,
+  activeFormIndex = 0,
+  formSelectSeq = 0,
+}) {
   const [webglOK] = useState(() => detectWebGL());
   const [mode, setMode] = useState(() => getPreferredAvatarMode());
   const [modelStatus, setModelStatus] = useState('loading');
   const [look, setLook] = useState({ x: 0, y: 0 });
+  const [isHovering, setIsHovering] = useState(false);
+  const [reaction, setReaction] = useState({ part: null, seq: 0, side: 1 });
+  const [prevFormSelectSeq, setPrevFormSelectSeq] = useState(formSelectSeq);
   const stageRef = useRef(null);
+
+  const activeForm = forms[activeFormIndex] ?? forms[0] ?? CHARACTER_GALLERY[0];
+
+  if (formSelectSeq !== prevFormSelectSeq) {
+    setPrevFormSelectSeq(formSelectSeq);
+    if (formSelectSeq > 0) {
+      setMode('2.5d');
+    }
+  }
 
   const {
     mood,
     dialogue,
     affection,
     floatingHearts,
-    earTwitch,
-    isBlinking,
     interact,
     say,
   } = useGeminiPersona();
+
+  useEffect(() => {
+    if (formSelectSeq > 0 && activeForm?.switchLine) {
+      say(activeForm.switchLine);
+    }
+  }, [formSelectSeq, activeForm, say]);
 
   const handleStatus = useCallback(
     (status) => {
@@ -42,11 +63,13 @@ export default function InteractiveGeminiStage() {
     (part, e) => {
       e?.stopPropagation?.();
       const rect = stageRef.current?.getBoundingClientRect();
-      const point =
-        rect && typeof e?.clientX === 'number' && typeof e?.clientY === 'number'
-          ? { x: e.clientX - rect.left, y: e.clientY - rect.top }
-          : { x: 160, y: 200 };
+      const hasCoords = rect && typeof e?.clientX === 'number' && typeof e?.clientY === 'number';
+      const point = hasCoords
+        ? { x: e.clientX - rect.left, y: e.clientY - rect.top }
+        : { x: 160, y: 200 };
+      const side = hasCoords ? (e.clientX >= rect.left + rect.width / 2 ? 1 : -1) : 1;
       interact(part, point);
+      setReaction((prev) => ({ part, seq: prev.seq + 1, side }));
     },
     [interact],
   );
@@ -59,27 +82,22 @@ export default function InteractiveGeminiStage() {
     const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
     const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
     setLook({ x: nx, y: ny });
+    setIsHovering(true);
   };
 
   const handlePointerLeave = () => {
     setLook({ x: 0, y: 0 });
+    setIsHovering(false);
   };
 
   const is3dActive = mode === '3d' && webglOK;
-  const showSvgOverlay = mode === '2.5d' || modelStatus !== 'ready';
+  const showHoloOverlay = mode === '2.5d' || modelStatus !== 'ready';
 
   return (
     <div
       ref={stageRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      style={{
-        transform:
-          mode === '2.5d'
-            ? `perspective(900px) rotateX(${look.y * -7}deg) rotateY(${look.x * 9}deg)`
-            : 'none',
-        transition: 'transform 0.12s ease-out',
-      }}
       className="relative flex-1 min-h-[490px] sm:min-h-[540px] rounded-3xl bg-gradient-to-b from-[#171136] via-[#0e0a24] to-[#080614] border border-purple-300/45 shadow-[0_0_65px_rgba(168,85,247,0.28)] overflow-hidden flex flex-col justify-between p-5 select-none"
     >
       {/* 顶部模式切换器与好感度共鸣表 */}
@@ -150,32 +168,39 @@ export default function InteractiveGeminiStage() {
         <div className="text-[10px] font-mono-tech text-purple-300/70 tracking-widest mb-1 text-center">
           {mode === '3d'
             ? '✦ 横向拖动旋转 · 点击【头顶 / 脸颊 / 身体】触发互动 ✦'
-            : '✦ 移动鼠标看视线跟随 · 点击【猫耳 / 脸颊 / 猫尾】触发互动 ✦'}
+            : '✦ 移动鼠标感受全息视差 · 点击【猫耳 / 脸颊 / 猫尾】触发互动 ✦'}
         </div>
 
         <div className="relative w-full h-72 sm:h-80 my-auto">
           {is3dActive && (
             <Suspense fallback={null}>
-              <GeminiModelStage onStatusChange={handleStatus} onPart={onPart} />
+              <GeminiModelStage
+                onStatusChange={handleStatus}
+                onPart={onPart}
+                mood={mood}
+                reaction={reaction}
+              />
             </Suspense>
           )}
 
-          {showSvgOverlay && (
+          {showHoloOverlay && (
             <div
               className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${
                 is3dActive ? 'pointer-events-none opacity-60' : ''
               }`}
             >
-              <GeminiSvgAvatar
+              <GeminiHoloCard
+                form={is3dActive ? (forms[0] ?? activeForm) : activeForm}
                 look={look}
                 mood={mood}
-                isBlinking={isBlinking}
-                earTwitch={earTwitch}
+                reaction={reaction}
                 onPart={onPart}
+                isHovering={isHovering}
+                isLoadingOverlay={is3dActive}
               />
 
               {is3dActive && modelStatus === 'loading' && (
-                <div className="absolute bottom-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 border border-purple-300/35 text-[11px] font-mono-tech text-purple-100 backdrop-blur-md">
+                <div className="absolute bottom-2 z-30 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 border border-purple-300/35 text-[11px] font-mono-tech text-purple-100 backdrop-blur-md">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
                   <span>星核模型加载中…</span>
                 </div>
@@ -225,7 +250,9 @@ export default function InteractiveGeminiStage() {
           </span>
           <span>MOOD: {mood.toUpperCase()}</span>
         </div>
-        <p className="text-xs sm:text-sm text-purple-100 leading-relaxed font-light">{dialogue}</p>
+        <p className="min-h-[3.25em] flex items-center text-xs sm:text-sm text-purple-100 leading-relaxed font-light">
+          {dialogue}
+        </p>
       </div>
     </div>
   );

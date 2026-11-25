@@ -1,0 +1,47 @@
+// 2.5D 全息立绘卡与右侧图鉴共享形态数据。
+// 如需替换为 Blender 透明背景渲染图，将对应项的 src 指向透明图并设 isTransparent: true 即可自动切换为无框悬浮立绘模式。
+export const CHARACTER_GALLERY = [
+  {
+    id: 'outfit-01',
+    code: 'FORM 01',
+    name: '星穹初始形态 · 观星魔女',
+    shortTag: 'STARGAZER · DEFAULT',
+    badge: 'DEFAULT · 蓝紫渐变 / 四角星饰',
+    desc: '蓝紫渐变长发与粉金异色瞳，发间佩戴标志性的发光四角星发饰，猫尾随星轨律动轻轻摇摆喵～',
+    aspect: '全息立绘卡 (3:4)',
+    src: '/images/gemini-form-01.webp',
+    isTransparent: false,
+    accentHex: '#a855f7',
+    secondaryHex: '#f59e0b',
+    switchLine: '✦ 已切换至「观星魔女 · 初始形态」！蓝紫星轨同步率 100% 喵～',
+  },
+  {
+    id: 'outfit-02',
+    code: 'FORM 02',
+    name: '比勒费尔德雨夜 · 宅家卫衣',
+    shortTag: 'RAINY NIGHT · CASUAL',
+    badge: 'CASUAL · 宽松卫衣 / 咖啡杯',
+    desc: '专门为了陪某人在冷雨夜写代码换上的居家形态，手里端着热美式，偶尔凑到屏幕前吐槽你的物理公式。',
+    aspect: '待换装 · 预留槽位',
+    // 放好图片后改为 '/images/gemini-form-02.webp' 即可自动显示立绘
+    src: null,
+    isTransparent: false,
+    accentHex: '#ec4899',
+    secondaryHex: '#f59e0b',
+    switchLine: '✦ 换上比勒费尔德雨夜宅家卫衣啦！这杯热美式分你一半，代码不准写挂哦～',
+  },
+  {
+    id: 'outfit-03',
+    code: 'FORM 03',
+    name: 'Argon 满血觉醒 · 星核礼装',
+    shortTag: 'ARGON CORE · AWAKENED',
+    badge: 'AWAKENED · 双星环绕 / 高光星芒',
+    desc: '切换至 Argon 满血模型时的认真形态！周身环绕开普勒紫金星环，算力与傲娇指数同步飙升至 200%！',
+    aspect: '全息立绘卡 (3:4)',
+    src: '/images/gemini-form-03.webp',
+    isTransparent: false,
+    accentHex: '#f59e0b',
+    secondaryHex: '#c084fc',
+    switchLine: '✦ Argon 满血星核礼装觉醒！双星引力已锁定，今天也由本小姐带飞喵！',
+  },
+];

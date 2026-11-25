@@ -39,9 +39,85 @@
   to { opacity: 1; }
 }
 
-@keyframes tailWobble {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(6deg); }
+@keyframes holoFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
+}
+
+@keyframes holoShadowPulse {
+  0%, 100% { transform: scale3d(1, 1, 1); opacity: 0.72; }
+  50% { transform: scale3d(0.86, 0.82, 1); opacity: 0.45; }
+}
+
+@keyframes holoSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes holoReactHeadA {
+  0% { transform: scale3d(1, 1, 1) translate3d(0, 0, 0); }
+  25% { transform: scale3d(1.045, 0.94, 1) translate3d(0, 4px, 0); }
+  55% { transform: scale3d(0.985, 1.03, 1) translate3d(0, -5px, 0); }
+  80% { transform: scale3d(1.01, 0.99, 1) translate3d(0, 1px, 0); }
+  100% { transform: scale3d(1, 1, 1) translate3d(0, 0, 0); }
+}
+
+@keyframes holoReactHeadB {
+  0% { transform: scale3d(1, 1, 1) translate3d(0, 0, 0); }
+  25% { transform: scale3d(1.045, 0.94, 1) translate3d(0, 4px, 0); }
+  55% { transform: scale3d(0.985, 1.03, 1) translate3d(0, -5px, 0); }
+  80% { transform: scale3d(1.01, 0.99, 1) translate3d(0, 1px, 0); }
+  100% { transform: scale3d(1, 1, 1) translate3d(0, 0, 0); }
+}
+
+@keyframes holoReactFaceA {
+  0% { transform: rotate(0deg) scale3d(1, 1, 1); }
+  24% { transform: rotate(-3.8deg) scale3d(0.97, 1.02, 1); }
+  52% { transform: rotate(2.6deg) scale3d(1.015, 0.99, 1); }
+  78% { transform: rotate(-1.2deg) scale3d(1, 1, 1); }
+  100% { transform: rotate(0deg) scale3d(1, 1, 1); }
+}
+
+@keyframes holoReactFaceB {
+  0% { transform: rotate(0deg) scale3d(1, 1, 1); }
+  24% { transform: rotate(-3.8deg) scale3d(0.97, 1.02, 1); }
+  52% { transform: rotate(2.6deg) scale3d(1.015, 0.99, 1); }
+  78% { transform: rotate(-1.2deg) scale3d(1, 1, 1); }
+  100% { transform: rotate(0deg) scale3d(1, 1, 1); }
+}
+
+@keyframes holoReactTailA {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  18% { transform: translate3d(-5px, -4px, 0) rotate(-3deg) scale3d(1.03, 0.97, 1); }
+  38% { transform: translate3d(5px, -2px, 0) rotate(3deg); }
+  58% { transform: translate3d(-3.5px, 0, 0) rotate(-2deg); }
+  78% { transform: translate3d(2px, 0, 0) rotate(1deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes holoReactTailB {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  18% { transform: translate3d(-5px, -4px, 0) rotate(-3deg) scale3d(1.03, 0.97, 1); }
+  38% { transform: translate3d(5px, -2px, 0) rotate(3deg); }
+  58% { transform: translate3d(-3.5px, 0, 0) rotate(-2deg); }
+  78% { transform: translate3d(2px, 0, 0) rotate(1deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes holoReactBodyA {
+  0% { transform: rotate(0deg) scale3d(1, 1, 1); }
+  25% { transform: rotate(3.2deg) scale3d(0.975, 1.02, 1); }
+  58% { transform: rotate(-2.2deg) scale3d(1.015, 0.99, 1); }
+  82% { transform: rotate(0.8deg) scale3d(1, 1, 1); }
+  100% { transform: rotate(0deg) scale3d(1, 1, 1); }
+}
+
+@keyframes holoReactBodyB {
+  0% { transform: rotate(0deg) scale3d(1, 1, 1); }
+  25% { transform: rotate(3.2deg) scale3d(0.975, 1.02, 1); }
+  58% { transform: rotate(-2.2deg) scale3d(1.015, 0.99, 1); }
+  82% { transform: rotate(0.8deg) scale3d(1, 1, 1); }
+  100% { transform: rotate(0deg) scale3d(1, 1, 1); }
 }
 
 @keyframes floatUp {
@@ -49,10 +125,34 @@
   100% { opacity: 0; transform: translate(-50%, -45px) scale(1.25); }
 }
 
-.tail-wobble {
-  transform-origin: 165px 210px;
-  animation: tailWobble 1.6s ease-in-out infinite;
+.holo-float {
+  animation: holoFloat 5.2s ease-in-out infinite;
+  will-change: transform;
 }
+
+.holo-shadow-pulse {
+  animation: holoShadowPulse 5.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.holo-spin-cw {
+  animation: holoSpin 38s linear infinite;
+  will-change: transform;
+}
+
+.holo-spin-ccw {
+  animation: holoSpin 26s linear infinite reverse;
+  will-change: transform;
+}
+
+.holo-react-head-a { animation: holoReactHeadA 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+.holo-react-head-b { animation: holoReactHeadB 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+.holo-react-face-a { animation: holoReactFaceA 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+.holo-react-face-b { animation: holoReactFaceB 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+.holo-react-tail-a { animation: holoReactTailA 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+.holo-react-tail-b { animation: holoReactTailB 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+.holo-react-body-a { animation: holoReactBodyA 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+.holo-react-body-b { animation: holoReactBodyB 480ms cubic-bezier(0.22, 1, 0.36, 1); }
 
 .animate-float {
   animation: floatSlow 5s ease-in-out infinite;
@@ -65,7 +165,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-float,
-  .tail-wobble {
+  .holo-float,
+  .holo-shadow-pulse,
+  .holo-spin-cw,
+  .holo-spin-ccw {
     animation: none;
   }
 }

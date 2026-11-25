@@ -33,10 +33,10 @@ const PROJECTS = [
     title: 'Aster & Viikly · 开普勒二体引力星穹多页站点',
     role: 'Creator & Full-Stack Developer',
     period: '2026.11',
-    status: 'PRODUCTION',
+    status: 'IN DEVELOPMENT',
     highlight: '牛顿迭代开普勒轨道 / 伽利略参考系变换 / 离屏高斯辉光引擎',
     desc: '纯手搓 HTML5 Canvas 2D 高性能天体物理与粒子渲染引擎，实装 e=0.72 高偏心率引力弹弓、拱线进动、动态参考系锚定切换以及三体引力散射，构建兼具物理严谨性与二次元美学的个人数字领地。',
-    stack: ['React 18', 'Canvas 2D', 'Tailwind CSS', 'Vite', 'Alibaba Cloud ECS'],
+    stack: ['React 19', 'Canvas 2D', 'Tailwind CSS', 'Vite', 'Alibaba Cloud ECS'],
   },
 ];
 

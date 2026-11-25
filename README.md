@@ -38,10 +38,10 @@
 
 | 核心模块 | 交互与视觉细节 |
 | :--- | :--- |
-| **高帧率互动星尘画布** | 实时追踪指针轨迹，生成暮光紫与香槟金彗星尾迹，邻近星尘产生引力牵引与细微星丝连线，背景偶发流星掠过。 |
-| **四角星芒点击烟花** | 点击屏幕任意位置，指尖荡开双层引力冲击波光环，伴随旋转的锐利四角星（`✦`）与流线星尘四散绽放。 |
-| **微距视差双层星轨** | 内外双层星轨以不同角速度反向公转，随鼠标移动产生细腻的 3D 空间视差位移。 |
-| **磁吸流光星门入口** | 居中进入按钮内置物理磁吸微动与悬停扫光特效，支持点击或向下滑动滚轮触发星门展开过渡动画。 |
+| **互动星尘与三体引力画布** | 实时追踪指针生成柔和星云光晕与邻近星丝连线；唤醒双星后，双子星核对微星产生万有引力捕获与近星点弹弓甩飞。 |
+| **柔光星尘点击烟花** | 点击屏幕空白处迸发星尘与四角星芒粒子；点击双子星核触发柔光冲击波并切换至对应静止参考系。 |
+| **双层星轨与开普勒二体星核** | 内外双层星轨随指针产生空间视差，破壳后由二阶牛顿迭代驱动 `e = 0.72` 高偏心率双星轨道、拱线进动与参考系锚定。 |
+| **磁吸星门与独立双星域页面** | 磁吸流光入口支持点击、滚轮或上滑唤醒星核，并可曲率跃迁至 `/aster`（Three.js 3D / 2.5D 看板娘、手记与歌单）与 `/viikly`（工程实验室）。 |
 
 ---
 
@@ -50,17 +50,32 @@
 ```text
 gemini-chan-space/
 ├── docs/
-│   └── preview.png               # 首页视觉预览截图
+│   └── preview.png                        # 首页视觉预览截图
+├── public/
+│   ├── favicon.svg                        # 站点图标
+│   └── og-preview.png                     # Open Graph 社交分享预览图
 ├── src/
 │   ├── config/
-│   │   └── geminiConfig.js       # 角色台词、域名常量与彩蛋配置中心
+│   │   └── geminiConfig.js                # 角色台词、域名常量与彩蛋配置中心
+│   ├── hooks/
+│   │   └── useGeminiPersona.js            # 看板娘台词、心情与好感度持久化 Hook
+│   ├── utils/
+│   │   └── deviceCapability.js            # WebGL / 低功耗 / 减弱动态效果探测
 │   ├── components/
-│   │   ├── StarfieldCanvas.jsx   # Canvas 星空粒子、引力连线与四角星芒引擎
-│   │   ├── OrbitalRings.jsx      # 双层旋转星轨与星点装饰组件
-│   │   └── LandingHero.jsx       # 欢迎首屏、衬线主标题与磁吸流光按钮
-│   ├── index.css                 # 字体定义与关键帧动效
-│   └── App.jsx                   # 顶层状态与视图切换调度器
-└── index.html                    # 站点元数据与入口页面
+│   │   ├── gemini/
+│   │   │   ├── dialogues.js               # 看板娘互动台词数据
+│   │   │   ├── GeminiModelStage.jsx       # Three.js 原生 3D 舞台（按需懒加载）
+│   │   │   └── GeminiSvgAvatar.jsx        # 2.5D 视差 SVG 猫娘（占位与兜底）
+│   │   ├── InteractiveGeminiStage.jsx     # 看板娘容器（3D / 2.5D 切换与交互分发）
+│   │   ├── LandingHero.jsx                # 欢迎首屏、衬线主标题与磁吸流光按钮
+│   │   └── StarfieldCanvas.jsx            # Canvas 星空粒子、引力与开普勒双星引擎
+│   ├── pages/
+│   │   ├── AsterPage.jsx                  # /aster 灵感观测台独立页面
+│   │   └── ViiklyPage.jsx                 # /viikly 极客造物局独立页面
+│   ├── index.css                          # 字体定义与关键帧动效
+│   ├── main.jsx                           # Fontsource 自托管字体引入与挂载入口
+│   └── App.jsx                            # 顶层路由、状态与懒加载调度器
+└── index.html                             # 站点元数据与 Open Graph 标签
 ```
 
 ---
@@ -69,7 +84,7 @@ gemini-chan-space/
 
 ```bash
 # 1. 克隆仓库并进入目录
-git clone [https://github.com/Viikly/gemini-chan-space.git](https://github.com/Viikly/gemini-chan-space.git)
+git clone https://github.com/Viikly/gemini-chan-space.git
 cd gemini-chan-space
 
 # 2. 安装依赖

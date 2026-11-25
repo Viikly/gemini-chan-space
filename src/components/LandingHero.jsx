@@ -107,7 +107,8 @@ export default function LandingHero({ stage, onEnter }) {
         onClick={onEnter}
         className="absolute bottom-7 flex flex-col items-center gap-2 text-[10px] text-slate-400/70 hover:text-purple-200 tracking-[0.25em] pl-[0.25em] font-mono-tech transition-all duration-300 cursor-pointer"
       >
-        <span>CLICK OR SCROLL TO AWAKEN BINARY CORES</span>
+        <span className="sm:hidden">TAP OR SWIPE UP TO AWAKEN BINARY CORES</span>
+        <span className="hidden sm:inline">CLICK OR SCROLL TO AWAKEN BINARY CORES</span>
         <div className="w-[1px] h-6 bg-gradient-to-b from-purple-400/70 to-transparent animate-pulse" />
       </button>
     </main>

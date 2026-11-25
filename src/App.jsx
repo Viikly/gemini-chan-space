@@ -190,8 +190,20 @@ export default function App() {
 
   useEffect(() => {
     if (route !== '/') return;
+    let wheelAccum = 0;
+    let wheelResetTimer = null;
     const onWheel = (e) => {
-      if (stageRef.current === 'idle' && e.deltaY > 40) triggerEnter();
+      if (stageRef.current !== 'idle' || e.deltaY <= 0) return;
+      wheelAccum += e.deltaY;
+      clearTimeout(wheelResetTimer);
+      wheelResetTimer = setTimeout(() => {
+        wheelAccum = 0;
+      }, 300);
+      if (e.deltaY > 18 || wheelAccum >= 30) {
+        wheelAccum = 0;
+        clearTimeout(wheelResetTimer);
+        triggerEnter();
+      }
     };
     const onTouchStart = (e) => {
       touchStartYRef.current = e.touches[0].clientY;
@@ -221,6 +233,7 @@ export default function App() {
     window.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      clearTimeout(wheelResetTimer);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
@@ -393,22 +406,24 @@ export default function App() {
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6 text-left">
-                  <div
+                  <button
+                    type="button"
                     onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
-                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 transition cursor-pointer"
+                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0a22] transition cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300 mb-0.5">GALLERY & LOGS ↗</div>
                     <div className="text-xs font-medium text-white">立绘图鉴与星际手记</div>
-                  </div>
-                  <div
+                  </button>
+                  <button
+                    type="button"
                     onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
-                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 transition cursor-pointer"
+                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/20 border border-purple-400/20 hover:border-purple-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0a22] transition cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300 mb-0.5">RADIO STATION ↗</div>
                     <div className="text-xs font-medium text-white">二次元美学与歌单</div>
-                  </div>
+                  </button>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-white/10">
@@ -460,22 +475,24 @@ export default function App() {
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4 sm:mb-6 text-left">
-                  <div
+                  <button
+                    type="button"
                     onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
-                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 transition cursor-pointer"
+                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#161108] transition cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300 mb-0.5">ROBOTICS & SIM ↗</div>
                     <div className="text-xs font-medium text-white">机器人控制与仿真</div>
-                  </div>
-                  <div
+                  </button>
+                  <button
+                    type="button"
                     onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
-                    className="p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 transition cursor-pointer"
+                    className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/20 border border-amber-300/20 hover:border-amber-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#161108] transition cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300 mb-0.5">FULL-STACK AI ↗</div>
                     <div className="text-xs font-medium text-white">AI 极客工具与全栈造物</div>
-                  </div>
+                  </button>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-white/10">

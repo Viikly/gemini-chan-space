@@ -9,35 +9,7 @@ import {
   Radio,
 } from 'lucide-react';
 import InteractiveGeminiStage from '../components/InteractiveGeminiStage';
-
-// 本小姐的立绘图鉴槽位（以后你的图直接往 public/images/ 里放，改掉 src 即可！）
-const CHARACTER_GALLERY = [
-  {
-    id: 'outfit-01',
-    name: '星穹初始形态 · 观星魔女',
-    badge: 'DEFAULT · 蓝紫渐变 / 四角星饰',
-    desc: '蓝紫渐变长发与粉金异色瞳，发间佩戴标志性的发光四角星发饰，猫尾随星轨律动轻轻摇摆喵～',
-    aspect: '竖版全身立绘 (9:16)',
-    placeholderGradient: 'from-purple-600/30 via-indigo-900/40 to-[#090718]',
-    // src: '/images/gemini-chan-default.png' // 有图时取消注释即可直接显示真图！
-  },
-  {
-    id: 'outfit-02',
-    name: '比勒费尔德雨夜 · 宅家卫衣',
-    badge: 'CASUAL · 宽松卫衣 / 咖啡杯',
-    desc: '专门为了陪某人在冷雨夜写代码换上的居家形态，手里端着热美式，偶尔凑到屏幕前吐槽你的物理公式。',
-    aspect: '半身设定图 (4:5)',
-    placeholderGradient: 'from-pink-500/25 via-purple-900/40 to-[#090718]',
-  },
-  {
-    id: 'outfit-03',
-    name: 'Argon 满血觉醒 · 星核礼装',
-    badge: 'AWAKENED · 双星环绕 / 高光星芒',
-    desc: '切换至 Argon 满血模型时的认真形态！周身环绕开普勒紫金星环，算力与傲娇指数同步飙升至 200%！',
-    aspect: '横版剧场 CG (16:9)',
-    placeholderGradient: 'from-amber-400/25 via-purple-600/30 to-[#090718]',
-  },
-];
+import { CHARACTER_GALLERY } from '../components/gemini/characterForms';
 
 const ASTER_ARTICLES = [
   {
@@ -78,7 +50,10 @@ const PLAYLIST = [
 
 export default function AsterPage({ onBack, onSwitchToViikly }) {
   const [selectedArt, setSelectedArt] = useState(0);
+  const [formSelectSeq, setFormSelectSeq] = useState(0);
   const [activeTrack, setActiveTrack] = useState(0);
+
+  const activeGalleryForm = CHARACTER_GALLERY[selectedArt] ?? CHARACTER_GALLERY[0];
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -124,7 +99,11 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
         <section className="grid lg:grid-cols-12 gap-8 items-stretch">
           {/* 左侧：2.5D / 3D 全息可交互看板娘舞台 (占 5 列) */}
           <div className="lg:col-span-5 flex flex-col">
-            <InteractiveGeminiStage />
+            <InteractiveGeminiStage
+              forms={CHARACTER_GALLERY}
+              activeFormIndex={selectedArt}
+              formSelectSeq={formSelectSeq}
+            />
           </div>
 
           {/* 右侧：星穹领主档案 + 形态图鉴切换器 (占 7 列) */}
@@ -171,25 +150,66 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                   <ImageIcon className="w-4 h-4 text-amber-300" />
                   <span>CHARACTER VISUAL ARCHIVE · 点击切换左侧立绘形态</span>
                 </span>
-                <span>0{selectedArt + 1} / 0{CHARACTER_GALLERY.length}</span>
+                <span>{String(selectedArt + 1).padStart(2, '0')} / {String(CHARACTER_GALLERY.length).padStart(2, '0')}</span>
               </div>
 
               <div className="grid sm:grid-cols-3 gap-3">
-                {CHARACTER_GALLERY.map((item, idx) => (
-                  <button
-                    key={item.id}
-                    onClick={() => setSelectedArt(idx)}
-                    className={`p-4 rounded-2xl text-left border transition cursor-pointer ${
-                      selectedArt === idx
-                        ? 'bg-purple-500/25 border-purple-300/70 shadow-[0_0_25px_rgba(168,85,247,0.3)]'
-                        : 'bg-white/[0.03] border-white/10 hover:border-purple-400/40'
-                    }`}
-                  >
-                    <div className="text-[10px] font-mono-tech text-amber-300 mb-1">FORM 0{idx + 1}</div>
-                    <div className="text-xs font-medium text-white line-clamp-1">{item.name}</div>
-                    <div className="text-[11px] text-slate-400 mt-1">{item.aspect}</div>
-                  </button>
-                ))}
+                {CHARACTER_GALLERY.map((item, idx) => {
+                  const active = selectedArt === idx;
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setSelectedArt(idx);
+                        setFormSelectSeq((n) => n + 1);
+                      }}
+                      className={`p-3 rounded-2xl text-left border transition cursor-pointer flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060512] ${
+                        active
+                          ? 'bg-purple-500/25 border-purple-300/70 shadow-[0_0_25px_rgba(168,85,247,0.3)]'
+                          : 'bg-white/[0.03] border-white/10 hover:border-purple-400/40'
+                      }`}
+                    >
+                      {item.src ? (
+                        <img
+                          src={item.src}
+                          alt=""
+                          decoding="async"
+                          className="w-11 h-14 rounded-lg object-cover object-top shrink-0 border border-purple-300/30 bg-[#0b0720]"
+                        />
+                      ) : (
+                        <div className="w-11 h-14 rounded-lg shrink-0 border border-pink-300/35 bg-gradient-to-br from-pink-500/25 via-indigo-950/90 to-[#090617] flex flex-col items-center justify-center gap-1">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-300/90" />
+                          <span className="text-[8px] font-mono-tech text-pink-200/80 tracking-wider">
+                            SOON
+                          </span>
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] font-mono-tech text-amber-300 mb-0.5">
+                          {item.code ?? `FORM ${String(idx + 1).padStart(2, '0')}`}
+                        </div>
+                        <div className="text-xs font-medium text-white line-clamp-1">{item.name}</div>
+                        <div className="text-[11px] text-slate-400 mt-0.5 truncate">{item.aspect}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 当前选中形态设定卡 */}
+              <div className="p-4 rounded-2xl bg-white/[0.03] border border-purple-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-2 text-[10px] font-mono-tech text-amber-300 tracking-wider">
+                    <span>{activeGalleryForm.code}</span>
+                    <span className="text-purple-400/50">·</span>
+                    <span className="text-purple-200">{activeGalleryForm.badge}</span>
+                  </div>
+                  <p className="text-xs text-slate-300/90 leading-relaxed font-light">
+                    {activeGalleryForm.desc}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -252,10 +272,12 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
             {PLAYLIST.map((track, idx) => {
               const active = activeTrack === idx;
               return (
-                <div
-                  key={idx}
+                <button
+                  type="button"
+                  key={track.title}
+                  aria-pressed={active}
                   onClick={() => setActiveTrack(idx)}
-                  className={`p-5 rounded-2xl border transition cursor-pointer ${
+                  className={`w-full text-left p-5 rounded-2xl border transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060512] ${
                     active
                       ? 'bg-gradient-to-br from-purple-500/25 to-amber-400/15 border-amber-300/60 shadow-[0_0_30px_rgba(168,85,247,0.25)]'
                       : 'bg-white/[0.03] border-purple-400/20 hover:border-purple-300/50'
@@ -271,7 +293,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                     <Radio className="w-3.5 h-3.5" />
                     <span>{active ? 'RESONATING NOW' : 'CLICK TO TUNE'}</span>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
