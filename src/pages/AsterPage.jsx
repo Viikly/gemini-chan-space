@@ -13,6 +13,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Check,
 } from 'lucide-react';
 import InteractiveGeminiStage from '../components/InteractiveGeminiStage';
 import { CHARACTER_GALLERY } from '../components/gemini/characterForms';
@@ -137,10 +138,25 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
   const [activeTrack, setActiveTrack] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [readingIndex, setReadingIndex] = useState(null);
+  const [readIds, setReadIds] = useState(() => new Set());
 
   const activeGalleryForm = CHARACTER_GALLERY[selectedArt] ?? CHARACTER_GALLERY[0];
   const currentTrack = PLAYLIST[activeTrack] ?? PLAYLIST[0];
   const activeArticle = readingIndex !== null ? ASTER_ARTICLES[readingIndex] : null;
+
+  const openArticleAt = (idx) => {
+    const normalized = ((idx % ASTER_ARTICLES.length) + ASTER_ARTICLES.length) % ASTER_ARTICLES.length;
+    setReadingIndex(normalized);
+    const id = ASTER_ARTICLES[normalized]?.id;
+    if (id) {
+      setReadIds((prev) => {
+        if (prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+    }
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -155,11 +171,19 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
       if (e.key === 'Escape') {
         setReadingIndex(null);
       } else if (e.key === 'ArrowLeft') {
-        setReadingIndex((idx) =>
-          idx === null ? null : (idx - 1 + ASTER_ARTICLES.length) % ASTER_ARTICLES.length,
-        );
+        const nextIdx = (readingIndex - 1 + ASTER_ARTICLES.length) % ASTER_ARTICLES.length;
+        setReadingIndex(nextIdx);
+        const nextId = ASTER_ARTICLES[nextIdx]?.id;
+        if (nextId) {
+          setReadIds((prev) => (prev.has(nextId) ? prev : new Set([...prev, nextId])));
+        }
       } else if (e.key === 'ArrowRight') {
-        setReadingIndex((idx) => (idx === null ? null : (idx + 1) % ASTER_ARTICLES.length));
+        const nextIdx = (readingIndex + 1) % ASTER_ARTICLES.length;
+        setReadingIndex(nextIdx);
+        const nextId = ASTER_ARTICLES[nextIdx]?.id;
+        if (nextId) {
+          setReadIds((prev) => (prev.has(nextId) ? prev : new Set([...prev, nextId])));
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -393,53 +417,66 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               </h2>
             </div>
             <span className="text-[11px] sm:text-xs font-mono-tech tracking-[0.18em] text-slate-400 whitespace-nowrap">
-              CHRONICLES · CLICK TO READ
+              {readIds.size > 0
+                ? `CHRONICLES · ${readIds.size} / ${ASTER_ARTICLES.length} READ`
+                : 'CHRONICLES · CLICK TO READ'}
             </span>
           </div>
 
           <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
-            {ASTER_ARTICLES.map((art, idx) => (
-              <article
-                key={art.id}
-                className="obs-card obs-sheen flex flex-col justify-between p-6 rounded-3xl group hover:-translate-y-1"
-              >
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-purple-300/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                />
-                <div>
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-purple-200 mb-3.5">
-                    <span className="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-300/25 whitespace-nowrap">
-                      {art.category}
-                    </span>
-                    <span className="text-slate-400 whitespace-nowrap">{art.date}</span>
+            {ASTER_ARTICLES.map((art, idx) => {
+              const isRead = readIds.has(art.id);
+              return (
+                <article
+                  key={art.id}
+                  className="obs-card obs-sheen flex flex-col justify-between p-6 rounded-3xl group hover:-translate-y-1"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-purple-300/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  />
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-purple-200 mb-3.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-300/25 whitespace-nowrap">
+                          {art.category}
+                        </span>
+                        {isRead && (
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-400/12 border border-emerald-300/30 text-[10px] text-emerald-200 whitespace-nowrap">
+                            <Check className="w-2.5 h-2.5 shrink-0" />
+                            <span>已阅</span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-slate-400 whitespace-nowrap shrink-0">{art.date}</span>
+                    </div>
+                    <h3 className="obs-text-balance text-[17px] sm:text-lg font-medium text-white mb-3 group-hover:text-purple-100 transition-colors leading-snug">
+                      {art.title}
+                    </h3>
+                    <p className="text-[13px] sm:text-sm text-slate-300/82 leading-[1.78] font-light mb-6">
+                      {art.content}
+                    </p>
                   </div>
-                  <h3 className="obs-text-balance text-[17px] sm:text-lg font-medium text-white mb-3 group-hover:text-purple-100 transition-colors leading-snug">
-                    {art.title}
-                  </h3>
-                  <p className="text-[13px] sm:text-sm text-slate-300/82 leading-[1.78] font-light mb-6">
-                    {art.content}
-                  </p>
-                </div>
 
-                <div className="flex items-center justify-between pt-3.5 border-t border-white/10 text-[11px] font-mono-tech text-slate-400">
-                  <span className="flex items-center gap-2">
-                    <span>{art.id}</span>
-                    <span className="text-slate-600">·</span>
-                    <span>{art.readTime}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setReadingIndex(idx)}
-                    aria-label={`阅读手记：${art.title}`}
-                    className="inline-flex items-center gap-1 text-amber-300/90 hover:text-amber-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 rounded-md px-1 -mr-1 cursor-pointer after:content-[''] after:absolute after:inset-0"
-                  >
-                    <span>阅读手记</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </button>
-                </div>
-              </article>
-            ))}
+                  <div className="flex items-center justify-between pt-3.5 border-t border-white/10 text-[11px] font-mono-tech text-slate-400">
+                    <span className="flex items-center gap-2">
+                      <span>{art.id}</span>
+                      <span className="text-slate-600">·</span>
+                      <span>{art.readTime}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openArticleAt(idx)}
+                      aria-label={`阅读手记：${art.title}`}
+                      className="inline-flex items-center gap-1 text-amber-300/90 hover:text-amber-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 rounded-md px-1 -mr-1 cursor-pointer after:content-[''] after:absolute after:inset-0"
+                    >
+                      <span>{isRead ? '再次阅读' : '阅读手记'}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
 
@@ -699,11 +736,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setReadingIndex(
-                      (readingIndex - 1 + ASTER_ARTICLES.length) % ASTER_ARTICLES.length,
-                    )
-                  }
+                  onClick={() => openArticleAt(readingIndex - 1)}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/18 border border-purple-300/25 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -711,14 +744,15 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setReadingIndex((readingIndex + 1) % ASTER_ARTICLES.length)
-                  }
+                  onClick={() => openArticleAt(readingIndex + 1)}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/18 border border-purple-300/25 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
                 >
                   <span>下一篇</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
+                <span className="hidden sm:inline-flex items-center text-[10px] font-mono-tech tracking-[0.14em] text-slate-500 ml-1">
+                  ← / → 切换
+                </span>
               </div>
 
               <button

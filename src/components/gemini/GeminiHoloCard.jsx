@@ -64,13 +64,30 @@ function FourPointStar({ className }) {
   );
 }
 
-function CornerFiligree() {
+function CornerFiligree({ accentHex, secondaryHex, active }) {
+  const opacity = active ? 0.92 : 0.56;
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-2 z-10">
-      <span className="absolute top-0 left-0 w-3 h-3 border-t border-l border-amber-200/55 rounded-tl-[5px]" />
-      <span className="absolute top-0 right-0 w-3 h-3 border-t border-r border-purple-200/45 rounded-tr-[5px]" />
-      <span className="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-purple-200/45 rounded-bl-[5px]" />
-      <span className="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-amber-200/55 rounded-br-[5px]" />
+    <div
+      aria-hidden="true"
+      style={{ opacity }}
+      className="pointer-events-none absolute inset-2 z-10 transition-opacity duration-300"
+    >
+      <span
+        style={{ borderColor: secondaryHex }}
+        className="absolute top-0 left-0 w-3.5 h-3.5 border-t-[1.5px] border-l-[1.5px] rounded-tl-[5px] transition-colors duration-300"
+      />
+      <span
+        style={{ borderColor: accentHex }}
+        className="absolute top-0 right-0 w-3.5 h-3.5 border-t-[1.5px] border-r-[1.5px] rounded-tr-[5px] transition-colors duration-300"
+      />
+      <span
+        style={{ borderColor: accentHex }}
+        className="absolute bottom-0 left-0 w-3.5 h-3.5 border-b-[1.5px] border-l-[1.5px] rounded-bl-[5px] transition-colors duration-300"
+      />
+      <span
+        style={{ borderColor: secondaryHex }}
+        className="absolute bottom-0 right-0 w-3.5 h-3.5 border-b-[1.5px] border-r-[1.5px] rounded-br-[5px] transition-colors duration-300"
+      />
     </div>
   );
 }
@@ -410,11 +427,18 @@ export default function GeminiHoloCard({
                     className="pointer-events-none absolute inset-0 mix-blend-screen"
                   />
 
-                  {/* 天文观测镜四角精密刻线 + 内高光描边 */}
-                  <CornerFiligree />
+                  {/* 天文观测镜四角精密刻线（随形态与悬浮金属感提亮） + 内高光描边 */}
+                  <CornerFiligree
+                    accentHex={accentHex}
+                    secondaryHex={secondaryHex}
+                    active={isHovering || mood !== 'normal'}
+                  />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-1.5 rounded-[15px] border border-white/10"
+                    style={{
+                      boxShadow: `inset 0 0 24px ${mood === 'normal' ? `${accentHex}14` : `${theme.glow}`}`,
+                    }}
+                    className="pointer-events-none absolute inset-1.5 rounded-[15px] border border-white/10 transition-shadow duration-500"
                   />
 
                   {/* 顶部右侧情绪状态微章 */}

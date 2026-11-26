@@ -52,6 +52,65 @@ export default function LandingHero({ stage, onEnter }) {
         stage !== 'idle' ? 'pointer-events-none' : 'pointer-events-auto'
       }`}
     >
+      {/* 观测镜中心微光分划板水印（极低不透明度，营造高级天文目镜纵深） */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden -z-10"
+      >
+        <svg
+          viewBox="0 0 600 600"
+          className="w-[340px] h-[340px] sm:w-[540px] sm:h-[540px] lg:w-[640px] lg:h-[640px] opacity-[0.14]"
+        >
+          <defs>
+            <linearGradient id="eyepieceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#c4b5fd" stopOpacity="0.9" />
+              <stop offset="50%" stopColor="#fcd34d" stopOpacity="0.7" />
+              <stop offset="100%" stopColor="#818cf8" stopOpacity="0.4" />
+            </linearGradient>
+          </defs>
+
+          <g className="obs-reticle-spin" style={{ transformOrigin: '300px 300px' }}>
+            <circle
+              cx="300"
+              cy="300"
+              r="268"
+              fill="none"
+              stroke="url(#eyepieceGrad)"
+              strokeWidth="0.9"
+              strokeDasharray="2 10"
+            />
+            <circle
+              cx="300"
+              cy="300"
+              r="224"
+              fill="none"
+              stroke="#c4b5fd"
+              strokeOpacity="0.45"
+              strokeWidth="0.75"
+              strokeDasharray="48 18 6 18"
+            />
+            <circle cx="300" cy="32" r="2.2" fill="#fcd34d" fillOpacity="0.9" />
+            <circle cx="300" cy="568" r="2" fill="#c084fc" fillOpacity="0.8" />
+          </g>
+
+          <circle
+            cx="300"
+            cy="300"
+            r="168"
+            fill="none"
+            stroke="#e9d5ff"
+            strokeOpacity="0.28"
+            strokeWidth="0.65"
+          />
+
+          {/* 四向天文十字准星刻度 */}
+          <line x1="300" y1="60" x2="300" y2="92" stroke="#fcd34d" strokeOpacity="0.7" strokeWidth="0.9" />
+          <line x1="300" y1="508" x2="300" y2="540" stroke="#c4b5fd" strokeOpacity="0.6" strokeWidth="0.9" />
+          <line x1="60" y1="300" x2="92" y2="300" stroke="#c4b5fd" strokeOpacity="0.6" strokeWidth="0.9" />
+          <line x1="508" y1="300" x2="540" y2="300" stroke="#fcd34d" strokeOpacity="0.7" strokeWidth="0.9" />
+        </svg>
+      </div>
+
       {/* 精细天文经纬刻度侧栏（宽屏可见，清晰克制的观测仪框景） */}
       <div
         aria-hidden="true"
@@ -91,7 +150,7 @@ export default function LandingHero({ stage, onEnter }) {
         </div>
       </div>
 
-      {/* 顶部彩蛋遥测胶囊 */}
+      {/* 顶部彩蛋遥测胶囊（带平滑跨行滑入切换动效） */}
       <button
         type="button"
         onClick={handleBadgeClick}
@@ -99,7 +158,10 @@ export default function LandingHero({ stage, onEnter }) {
         className="animate-reveal-1 animate-float group inline-flex items-center gap-2.5 max-w-full px-4 py-1.5 rounded-full bg-[#0d0a1f]/80 hover:bg-[#151030]/90 border border-purple-300/24 hover:border-amber-300/45 text-[11px] sm:text-xs text-purple-100/92 mb-7 sm:mb-8 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_14px_32px_-14px_rgba(3,2,12,0.88)] transition-all duration-300 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/75 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] cursor-pointer"
       >
         <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0 transition-transform duration-500 group-hover:rotate-45" />
-        <span className="tracking-[0.12em] sm:tracking-[0.16em] font-mono-tech truncate">
+        <span
+          key={eggIndex}
+          className="obs-egg-swap tracking-[0.12em] sm:tracking-[0.16em] font-mono-tech truncate"
+        >
           {GEMINI_CONFIG.easterEggs[eggIndex]}
         </span>
         <span

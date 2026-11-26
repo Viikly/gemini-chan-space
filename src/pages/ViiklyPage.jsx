@@ -9,6 +9,7 @@ import {
   MapPin,
   Layers,
   ChevronDown,
+  ChevronsUpDown,
 } from 'lucide-react';
 
 const FOCUS_AREAS = [
@@ -35,6 +36,9 @@ const PROJECTS = [
   {
     id: 'PROJ-01',
     domain: 'robotics',
+    timelineDate: '2025.12 — 2026.02',
+    timelineTitle: '灵犀 X1 硬件装调',
+    timelineTag: 'ROBOTICS · RL',
     titleLead: '灵犀 X1 人形机器人',
     titleCore: '硬件装调与强化学习闭环',
     role: 'Robotics Engineering Intern',
@@ -72,6 +76,9 @@ const PROJECTS = [
   {
     id: 'PROJ-02',
     domain: 'robotics',
+    timelineDate: '2026.01',
+    timelineTitle: 'Isaac Lab 仿真遥操',
+    timelineTag: 'SIM & TELEOP',
     titleLead: 'NVIDIA Isaac Sim / Lab ',
     titleCore: '具身智能仿真与手柄遥操作',
     role: 'Simulation & Control',
@@ -109,6 +116,9 @@ const PROJECTS = [
   {
     id: 'PROJ-03',
     domain: 'web',
+    timelineDate: '2026.11',
+    timelineTitle: '双子星穹观测站',
+    timelineTag: 'WEB & PHYSICS',
     titleLead: 'Aster & Viikly',
     titleSep: ' · ',
     titleCore: '开普勒二体引力星穹多页站点',
@@ -149,6 +159,7 @@ const PROJECTS = [
 export default function ViiklyPage({ onBack, onSwitchToAster }) {
   const [activeDomain, setActiveDomain] = useState('all');
   const [expandedMap, setExpandedMap] = useState({});
+  const [focusedMilestone, setFocusedMilestone] = useState(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -159,8 +170,36 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
       ? PROJECTS
       : PROJECTS.filter((proj) => proj.domain === activeDomain);
 
+  const allVisibleExpanded =
+    visibleProjects.length > 0 && visibleProjects.every((proj) => Boolean(expandedMap[proj.id]));
+
   const toggleProject = (id) => {
     setExpandedMap((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleAllVisible = () => {
+    const nextState = !allVisibleExpanded;
+    setExpandedMap((prev) => {
+      const updated = { ...prev };
+      visibleProjects.forEach((proj) => {
+        updated[proj.id] = nextState;
+      });
+      return updated;
+    });
+  };
+
+  const jumpToMilestone = (proj) => {
+    setFocusedMilestone(proj.id);
+    if (activeDomain !== 'all' && activeDomain !== proj.domain) {
+      setActiveDomain('all');
+    }
+    setExpandedMap((prev) => ({ ...prev, [proj.id]: true }));
+    requestAnimationFrame(() => {
+      document.getElementById(`project-${proj.id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    });
   };
 
   return (
@@ -205,7 +244,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
         </div>
       </header>
 
-      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-12 sm:pb-16 space-y-12 sm:space-y-16">
+      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-12 sm:pb-16 space-y-10 sm:space-y-14">
         {/* ================= 头部极客档案面板：桌面非对称两栏 + 精密遥测板 ================= */}
         <section className="obs-panel-gold relative overflow-hidden p-5 sm:p-10 rounded-3xl">
           <div
@@ -284,7 +323,62 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
           </div>
         </section>
 
-        {/* ================= 核心工程项目详解（领域筛选 + 可展开工程拆解蓝图） ================= */}
+        {/* ================= 工程里程碑导航时间轴（点击定位并展开对应档案） ================= */}
+        <section aria-label="工程里程碑时间轴" className="obs-panel-gold rounded-2xl p-4 sm:p-6">
+          <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tech tracking-[0.18em] text-amber-300/85 mb-4">
+            <span>✦ ENGINEERING MILESTONE TIMELINE</span>
+            <span className="text-slate-500 hidden sm:inline">CLICK NODE TO JUMP &amp; EXPAND</span>
+          </div>
+
+          <div className="relative">
+            {/* 桌面横向轨道连接线 */}
+            <div
+              aria-hidden="true"
+              className="hidden md:block absolute left-6 right-6 top-[11px] h-px bg-gradient-to-r from-amber-300/45 via-amber-200/25 to-purple-300/40"
+            />
+            <div className="grid md:grid-cols-3 gap-3">
+              {PROJECTS.map((proj) => {
+                const isActive = focusedMilestone === proj.id || Boolean(expandedMap[proj.id]);
+                return (
+                  <button
+                    key={proj.id}
+                    type="button"
+                    onClick={() => jumpToMilestone(proj)}
+                    className={`group relative text-left p-3.5 rounded-xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 ${
+                      isActive
+                        ? 'bg-amber-400/12 border-amber-300/45 shadow-[inset_0_1px_0_rgba(254,243,199,0.14)]'
+                        : 'bg-[#090710]/65 hover:bg-amber-400/[0.07] border-amber-300/15 hover:border-amber-300/35'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="inline-flex items-center gap-2 text-[10px] font-mono-tech tracking-[0.14em] text-amber-300 whitespace-nowrap">
+                        <span
+                          className={`w-2 h-2 rounded-full transition-all ${
+                            isActive
+                              ? 'bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]'
+                              : 'bg-amber-300/45 group-hover:bg-amber-300'
+                          }`}
+                        />
+                        <span>{proj.timelineDate}</span>
+                      </span>
+                      <span className="text-[9.5px] font-mono-tech text-slate-400 whitespace-nowrap">
+                        {proj.timelineTag}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs sm:text-[13px] font-medium text-white whitespace-nowrap">
+                        {proj.timelineTitle}
+                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-amber-300/75 group-hover:text-amber-200 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ================= 核心工程项目详解（领域筛选 + 全部展开 + 可展开工程拆解蓝图） ================= */}
         <section className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-amber-300/15 pb-4">
             <div className="space-y-1">
@@ -300,38 +394,50 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
               </div>
             </div>
 
-            {/* 领域筛选胶囊组 */}
-            <div
-              role="group"
-              aria-label="按工程领域筛选项目"
-              className="inline-flex items-center gap-1 p-1 rounded-full bg-[#090710]/85 border border-amber-300/20 self-start md:self-auto max-w-full"
-            >
-              {FILTER_TABS.map((tab) => {
-                const count =
-                  tab.key === 'all'
-                    ? PROJECTS.length
-                    : PROJECTS.filter((p) => p.domain === tab.key).length;
-                const active = activeDomain === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setActiveDomain(tab.key)}
-                    className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-[0.12em] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer ${
-                      active
-                        ? 'bg-amber-400/22 text-amber-100 border border-amber-300/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
-                        : 'text-slate-400 hover:text-amber-100 border border-transparent'
-                    }`}
-                  >
-                    <span className="sm:hidden">{tab.short}</span>
-                    <span className="hidden sm:inline">{tab.label}</span>
-                    <span className="ml-1.5 text-[9.5px] opacity-75">
-                      {String(count).padStart(2, '0')}
-                    </span>
-                  </button>
-                );
-              })}
+            {/* 领域筛选胶囊组 + 全部展开/收起 */}
+            <div className="flex flex-wrap items-center gap-2 self-start md:self-auto max-w-full">
+              <div
+                role="group"
+                aria-label="按工程领域筛选项目"
+                className="inline-flex items-center gap-1 p-1 rounded-full bg-[#090710]/85 border border-amber-300/20 max-w-full"
+              >
+                {FILTER_TABS.map((tab) => {
+                  const count =
+                    tab.key === 'all'
+                      ? PROJECTS.length
+                      : PROJECTS.filter((p) => p.domain === tab.key).length;
+                  const active = activeDomain === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setActiveDomain(tab.key)}
+                      className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-[0.12em] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer ${
+                        active
+                          ? 'bg-amber-400/22 text-amber-100 border border-amber-300/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                          : 'text-slate-400 hover:text-amber-100 border border-transparent'
+                      }`}
+                    >
+                      <span className="sm:hidden">{tab.short}</span>
+                      <span className="hidden sm:inline">{tab.label}</span>
+                      <span className="ml-1.5 text-[9.5px] opacity-75">
+                        {String(count).padStart(2, '0')}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                aria-pressed={allVisibleExpanded}
+                onClick={toggleAllVisible}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-amber-400/15 border border-amber-300/22 hover:border-amber-300/45 text-[10.5px] font-mono-tech text-amber-200/90 tracking-wider transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+              >
+                <ChevronsUpDown className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>{allVisibleExpanded ? '全部收起' : '全部展开'}</span>
+              </button>
             </div>
           </div>
 
@@ -340,8 +446,9 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
               const isExpanded = Boolean(expandedMap[proj.id]);
               return (
                 <article
+                  id={`project-${proj.id}`}
                   key={proj.id}
-                  className="obs-card-gold obs-sheen p-5 sm:p-8 rounded-3xl hover:-translate-y-0.5"
+                  className="obs-card-gold obs-sheen p-5 sm:p-8 rounded-3xl hover:-translate-y-0.5 scroll-mt-24"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-mono-tech mb-4">
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
