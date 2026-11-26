@@ -122,6 +122,7 @@
 - **Commits**:
   - `4803d8a` — `polish(core): center mobile live telemetry pill, keep 390px stage header single-row at 90%/100%, and align production meta`
   - `d5b23b3` — `polish(visual): align mobile Viikly expand-all header, prevent FORM 03 compound split, and unify tactile focus states`
+  - `ae5b146` — `docs: record Round 5 rollout in MORNING_REPORT`
 - **Core Evolutions**:
   - **Engineering (`@engineer`)**:
     - Collapsed inactive `PERIASTRON` badge with `hidden data-[active=true]:inline-flex` inside a centered obsidian telemetry pill so mobile `/` Barycenter live telemetry (`ν · v/v₀`) sits dead-center above `重返沉睡星壳`.
@@ -131,12 +132,29 @@
     - Paired right-aligned `全部展开 / 全部收起` cleanly with `SELECTED WORKS` header on `<md` mobile in `ViiklyPage.jsx` (eliminating lone wrapped pill below filter bar).
     - Tightened `FORM 02` & `FORM 03` descriptions in `characterForms.js` to uniform single-line desktop cadence (zero `开\n普勒` compound splits or form-switch height jumps).
     - Unified `focus-visible` rings & damped `active:scale-[0.98]` tactile states across `/aster` & `/viikly` footers and modal controls.
+- **QA Critiques & Fixes**:
+  - Verified clean on first pass across all 3 viewports (`1440x900`, `1920x1080`, `390x844`): dead-center mobile live telemetry, single-row `390px` `/aster` `92% | ✦ 共鸣` stage top bar, aligned mobile `/viikly` `全部展开`, uniform single-line desktop `FORM 01/02/03` descriptions.
 - **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (753ms, 0 errors).
-- **QA Critiques & Fixes**: *Awaiting `@qa` Final Round 5 Full-Spectrum Audit (`1440x900`, `1920x1080`, `390x844`).*
-- **Verification**: *In Final QA*
+- **Verification**: **FINAL ROUND 5 QA PASS — FULL SIGN-OFF ACHIEVED** (`0` console/page/network/image errors, `0` overflows, `0` clipped text, `0` CJK orphan wraps across `/`, `/aster`, `/viikly` on `1440x900`, `1920x1080`, `390x844`).
+
+---
+
+## Final Summary & Verification Matrix
+
+| Round | Scope | Key QA Catches Resolved | Verdict |
+| :--- | :--- | :--- | :--- |
+| **Round 0** | Pre-swarm baseline snapshot (`1a24776`) | Cataloged `HEAD` GLB abort, mobile label clipping, sluggish HUD fade, mobile headers & CJK orphans | Baseline |
+| **Round 1** | Obsidian design system, GLB single-flight cache, mobile orbital clamping | Fixed `rAF` negative `ctx.arc` crash (`1920x1080`), 2.5D/3D ghosting, mobile middots & thumbnail loading | **PASS** |
+| **Round 2** | Velocity comet tails, `1/2/3/Enter` shortcuts, 3D reset, Chronicles modal, live EQ radio, Viikly telemetry hero | Fixed `1/3 -> Enter` focus hijack, `重置视角` accessible name, mobile `WEB & 3D` label, modal/project wraps | **PASS** |
+| **Round 3** | 5Hz live Keplerian `ν` & `v/v₀` telemetry, tap gravity ripples, 3D auto-turntable, Viikly blueprint drawers, modal scroll lock | Split `自动巡航` (top-left) & `重置视角` (top-right) to clear cat ears on `390x844` | **PASS** |
+| **Round 4** | Mobile live telemetry strip, dynamic titles, WebGL context-loss fallback, eyepiece reticle, Chronicle read-state, Viikly milestone timeline | Zero P0/P1 defects; logged 3 optical perfection targets for Round 5 | **PASS** |
+| **Round 5** | Optical centering, single-row `390px` `90%+` stage bar, mobile `全部展开` header alignment, `FORM 03` single-line cadence, production meta | All 4 optical targets verified pixel-perfect across `1440x900`, `1920x1080`, `390x844` | **FINAL PASS** |
 
 ---
 
 ## Future Ideas & Post-Swarm Notes
 
-- *To be populated across rounds.*
+1. **`FORM 02` Full Illustration Drop-In**: `characterForms.js` and `GeminiHoloCard.jsx` already feature a dedicated radar standby slot for `FORM 02` (`比勒费尔德雨夜 · 宅家卫衣`); drop `public/images/gemini-form-02.webp` and wire its `image` path to unlock the full 3-form collection.
+2. **Optional Web Audio Soundscape**: Wire the `/aster` Resonance Radio Play/Pause toggle and `/` periastron slingshot to subtle synthesized Web Audio chimes/ambient pads (opt-in muted by default).
+3. **Three.js Chunk Splitting**: Configure `build.rolldownOptions.output.codeSplitting` in `vite.config.js` to separate `three` core from `GLTFLoader`/`OrbitControls` if further initial `/aster` bundle optimization is desired.
+4. **Branch Ready for Review**: All work sits cleanly on local branch `auto/overnight-swarm` (not pushed to remote). Inspect `git log main..auto/overnight-swarm` and merge to `main` when ready!
