@@ -190,26 +190,29 @@ export default function InteractiveGeminiStage({
           </button>
         </div>
 
-        {/* 好感度共鸣表（90%+ 触发星辉里程碑，100% 触发满共鸣金粉徽章） */}
+        {/* 好感度共鸣表（90%+ 触发星辉共鸣里程碑，100% 触发满共鸣金粉徽章） */}
         <div
-          aria-label={`好感度 ${affection}%`}
+          aria-live="polite"
+          aria-label={`好感度 ${affection}%${affection >= 100 ? '，已达满共鸣' : affection >= 90 ? '，高共鸣状态' : ''}`}
           className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono-tech tabular-nums transition-all duration-300 ${
             affection >= 100
-              ? 'bg-gradient-to-r from-pink-500/25 via-purple-500/20 to-amber-400/25 border border-amber-300/50 text-amber-100 shadow-[0_0_18px_rgba(252,211,77,0.28)]'
+              ? 'bg-gradient-to-r from-pink-500/28 via-purple-500/24 to-amber-400/28 border border-amber-300/60 text-amber-50 shadow-[0_0_20px_rgba(252,211,77,0.34),0_1px_0_rgba(255,255,255,0.2)_inset]'
               : affection >= 90
-              ? 'bg-pink-500/18 border border-pink-300/40 text-pink-100 shadow-[0_0_14px_rgba(244,114,182,0.22)]'
+              ? 'bg-gradient-to-r from-pink-500/22 to-amber-400/16 border border-pink-300/45 text-pink-50 shadow-[0_0_16px_rgba(244,114,182,0.28)]'
               : 'bg-pink-500/12 border border-pink-300/25 text-pink-200'
           }`}
         >
           <Heart className="w-3.5 h-3.5 text-pink-400 fill-pink-400 animate-pulse shrink-0" />
           <span>{affection}%</span>
           {affection >= 100 ? (
-            <span className="inline-flex items-center gap-0.5 text-[9px] text-amber-200 tracking-wider">
-              <Sparkles className="w-2.5 h-2.5 text-amber-300" />
+            <span className="inline-flex items-center gap-0.5 pl-1 border-l border-amber-300/35 text-[9px] text-amber-200 tracking-wider whitespace-nowrap">
+              <Sparkles className="w-2.5 h-2.5 text-amber-300 shrink-0" />
               MAX
             </span>
           ) : affection >= 90 ? (
-            <span className="text-[10px] text-amber-300/90 leading-none">✦</span>
+            <span className="inline-flex items-center gap-0.5 pl-1 border-l border-pink-300/30 text-[9px] text-amber-200/95 tracking-wider whitespace-nowrap">
+              ✦ 共鸣
+            </span>
           ) : null}
         </div>
       </div>

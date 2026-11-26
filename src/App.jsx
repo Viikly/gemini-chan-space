@@ -19,9 +19,9 @@ function PageFallback() {
 
 const KNOWN_ROUTES = ['/', '/aster', '/viikly'];
 const ROUTE_TITLES = {
-  '/': 'aster.viikly.com · 星穹观测站',
-  '/aster': 'Aster 灵感观测台 · aster.viikly.com',
-  '/viikly': 'Viikly 极客造物局 · aster.viikly.com',
+  '/': 'aster.viikly.com · 双子星轨总枢纽',
+  '/aster': 'Aster · 星空猫娘的灵感观测台',
+  '/viikly': 'Viikly · 极客造物局与工程实验室',
 };
 
 const normalizePath = (p) => {
@@ -42,12 +42,22 @@ export default function App() {
 
   const hubRef = useRef(null);
   const warpCtaRef = useRef(null);
-  const telemetryRef = useRef({ anomalyEl: null, velocityEl: null, periastronEl: null });
+  const telemetryRef = useRef({
+    anomalyEl: null,
+    velocityEl: null,
+    periastronEl: null,
+    mobileReadoutEl: null,
+    mobilePeriastronEl: null,
+  });
   const routeRef = useRef(route);
   useEffect(() => {
     routeRef.current = route;
     document.title = ROUTE_TITLES[route] || ROUTE_TITLES['/'];
     window.scrollTo({ top: 0, behavior: 'instant' });
+    // 路由切换后清理旧页面的残留焦点，避免键盘导航迷失
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+    }
   }, [route]);
 
   const stageRef = useRef('idle');
@@ -634,7 +644,30 @@ export default function App() {
           </div>
 
           {/* 底部星图实时遥测栏（由 StarfieldCanvas 5Hz 直写 DOM Ref，零 React 重渲染） */}
-          <div className="flex items-end justify-between pointer-events-auto mt-2 sm:mt-0">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-0 pointer-events-auto mt-2 sm:mt-0">
+            {/* 移动端质心自由视野专属单行实时开普勒遥测条 */}
+            {selectedCore === null && (
+              <div className="flex sm:hidden items-center justify-center gap-2 text-[10px] font-mono-tech text-slate-300/80 tracking-[0.14em]">
+                <span className="inline-block w-1.5 h-1.5 rounded-full bg-purple-400/80" />
+                <span
+                  ref={(el) => {
+                    telemetryRef.current.mobileReadoutEl = el;
+                  }}
+                >
+                  ν 000° · 1.00x v₀
+                </span>
+                <span
+                  ref={(el) => {
+                    telemetryRef.current.mobilePeriastronEl = el;
+                  }}
+                  data-active="false"
+                  className="px-1.5 py-0.5 rounded-full text-[9px] tracking-[0.12em] border border-amber-300/45 bg-amber-400/20 text-amber-200 transition-opacity duration-300 opacity-0 data-[active=true]:opacity-100"
+                >
+                  ✦ PERIASTRON
+                </span>
+              </div>
+            )}
+
             <div className="hidden sm:flex flex-col gap-1 text-[10px] font-mono-tech text-slate-400/80 tracking-[0.16em]">
               <span className="flex items-center gap-2 text-purple-300/85">
                 <span>KEPLERIAN ORBIT TELEMETRY</span>

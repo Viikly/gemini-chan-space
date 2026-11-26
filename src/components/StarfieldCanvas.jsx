@@ -489,7 +489,8 @@ export default function StarfieldCanvas({
             Math.sqrt(1 - e) * Math.cos(E / 2),
           );
           const nuDeg = ((nuRad * 180) / Math.PI + 360) % 360;
-          const { anomalyEl, velocityEl, periastronEl } = telemetryRef.current;
+          const { anomalyEl, velocityEl, periastronEl, mobileReadoutEl, mobilePeriastronEl } = telemetryRef.current;
+          const isNearPeriastron = speedRatio >= 3.2;
           if (anomalyEl) {
             anomalyEl.textContent = `ν = ${nuDeg.toFixed(1).padStart(5, '0')}° · e = 0.720 · INC -12.6°`;
           }
@@ -497,8 +498,13 @@ export default function StarfieldCanvas({
             velocityEl.textContent = `ORBITAL VELOCITY: ${speedRatio.toFixed(2)}x v₀`;
           }
           if (periastronEl) {
-            const isNearPeriastron = speedRatio >= 3.2;
             periastronEl.dataset.active = isNearPeriastron ? 'true' : 'false';
+          }
+          if (mobileReadoutEl) {
+            mobileReadoutEl.textContent = `ν ${nuDeg.toFixed(0).padStart(3, '0')}° · ${speedRatio.toFixed(2)}x v₀`;
+          }
+          if (mobilePeriastronEl) {
+            mobilePeriastronEl.dataset.active = isNearPeriastron ? 'true' : 'false';
           }
         }
 

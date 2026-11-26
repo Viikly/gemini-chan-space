@@ -836,6 +836,7 @@ gl_FragColor.rgb = graded;`,
     let animId = null;
     let inView = true;
     let contextLost = false;
+    let contextLostFallbackTimer = null;
 
     const onContextLost = (e) => {
       e.preventDefault();
@@ -844,10 +845,22 @@ gl_FragColor.rgb = graded;`,
         cancelAnimationFrame(animId);
         animId = null;
       }
+      // 若 GPU 上下文超过 3 秒未能恢复，自动降级至 2.5D 避免永久黑屏
+      clearTimeout(contextLostFallbackTimer);
+      contextLostFallbackTimer = setTimeout(() => {
+        if (!disposed && contextLost) {
+          onStatusRef.current?.('error');
+        }
+      }, 3000);
     };
     const onContextRestored = () => {
+      clearTimeout(contextLostFallbackTimer);
+      contextLostFallbackTimer = null;
       contextLost = false;
-      updateLoop();
+      if (!disposed) {
+        renderer.render(scene, camera);
+        updateLoop();
+      }
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
@@ -1069,6 +1082,7 @@ gl_FragColor.rgb = graded;`,
     return () => {
       disposed = true;
       clearTimeout(timeoutId);
+      clearTimeout(contextLostFallbackTimer);
       if (animId !== null) cancelAnimationFrame(animId);
 
       io.disconnect();
