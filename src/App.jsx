@@ -42,6 +42,7 @@ export default function App() {
 
   const hubRef = useRef(null);
   const warpCtaRef = useRef(null);
+  const telemetryRef = useRef({ anomalyEl: null, velocityEl: null, periastronEl: null });
   const routeRef = useRef(route);
   useEffect(() => {
     routeRef.current = route;
@@ -330,6 +331,7 @@ export default function App() {
         timingRef={timingRef}
         selectedCoreRef={selectedCoreRef}
         onSelectCore={handleSelectCore}
+        telemetryRef={telemetryRef}
       />
 
       {/* GPU 合成曲率跃迁光幕（避免全屏 canvas filter:blur 掉帧） */}
@@ -631,11 +633,28 @@ export default function App() {
             )}
           </div>
 
-          {/* 底部星图遥测栏 */}
+          {/* 底部星图实时遥测栏（由 StarfieldCanvas 5Hz 直写 DOM Ref，零 React 重渲染） */}
           <div className="flex items-end justify-between pointer-events-auto mt-2 sm:mt-0">
-            <div className="hidden sm:flex flex-col gap-1 text-[10px] font-mono-tech text-slate-400/80 tracking-[0.18em]">
-              <span className="text-purple-300/80">KEPLERIAN ORBIT TELEMETRY</span>
-              <span>ECCENTRICITY: e = 0.720 · INCLINATION: -12.6°</span>
+            <div className="hidden sm:flex flex-col gap-1 text-[10px] font-mono-tech text-slate-400/80 tracking-[0.16em]">
+              <span className="flex items-center gap-2 text-purple-300/85">
+                <span>KEPLERIAN ORBIT TELEMETRY</span>
+                <span
+                  ref={(el) => {
+                    telemetryRef.current.periastronEl = el;
+                  }}
+                  data-active="false"
+                  className="px-1.5 py-0.5 rounded-full text-[9px] tracking-[0.14em] border border-amber-300/45 bg-amber-400/20 text-amber-200 transition-opacity duration-300 opacity-0 data-[active=true]:opacity-100 shadow-[0_0_12px_rgba(253,224,71,0.35)]"
+                >
+                  ✦ PERIASTRON
+                </span>
+              </span>
+              <span
+                ref={(el) => {
+                  telemetryRef.current.anomalyEl = el;
+                }}
+              >
+                ν = 000.0° · e = 0.720 · INC -12.6°
+              </span>
             </div>
 
             <button
@@ -650,11 +669,17 @@ export default function App() {
               </span>
             </button>
 
-            <div className="hidden sm:flex flex-col items-end gap-1 text-[10px] font-mono-tech text-slate-400/80 tracking-[0.18em]">
-              <span className="text-amber-300/80">
+            <div className="hidden sm:flex flex-col items-end gap-1 text-[10px] font-mono-tech text-slate-400/80 tracking-[0.16em]">
+              <span className="text-amber-300/85">
                 FRAME: {selectedCore ? `${selectedCore.toUpperCase()} LOCKED` : 'BARYCENTER FREE'}
               </span>
-              <span>SLINGSHOT VELOCITY: 6.18x PERIASTRON</span>
+              <span
+                ref={(el) => {
+                  telemetryRef.current.velocityEl = el;
+                }}
+              >
+                ORBITAL VELOCITY: 1.00x v₀
+              </span>
             </div>
           </div>
         </section>

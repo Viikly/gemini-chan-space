@@ -1,10 +1,10 @@
 import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react';
-import { Heart, Rotate3d, Layers, Volume2, RotateCcw } from 'lucide-react';
+import { Heart, Rotate3d, Layers, Volume2, RotateCcw, Orbit, Sparkles } from 'lucide-react';
 import { useGeminiPersona } from '../hooks/useGeminiPersona';
 import GeminiHoloCard from './gemini/GeminiHoloCard';
 import { CHARACTER_GALLERY } from './gemini/characterForms';
 import { DIALOGUES } from './gemini/dialogues';
-import { detectWebGL, getPreferredAvatarMode } from '../utils/deviceCapability';
+import { detectWebGL, getPreferredAvatarMode, prefersReducedMotion } from '../utils/deviceCapability';
 
 const GeminiModelStage = lazy(() => import('./gemini/GeminiModelStage'));
 
@@ -14,12 +14,14 @@ export default function InteractiveGeminiStage({
   formSelectSeq = 0,
 }) {
   const [webglOK] = useState(() => detectWebGL());
+  const [reducedMotion] = useState(() => prefersReducedMotion());
   const [mode, setMode] = useState(() => getPreferredAvatarMode());
   const [modelStatus, setModelStatus] = useState('loading');
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [isHovering, setIsHovering] = useState(false);
   const [reaction, setReaction] = useState({ part: null, seq: 0, side: 1 });
   const [resetViewSeq, setResetViewSeq] = useState(0);
+  const [autoOrbit, setAutoOrbit] = useState(false);
   const [prevFormSelectSeq, setPrevFormSelectSeq] = useState(formSelectSeq);
   const stageRef = useRef(null);
   const lookRafRef = useRef(0);
@@ -188,13 +190,27 @@ export default function InteractiveGeminiStage({
           </button>
         </div>
 
-        {/* 好感度共鸣表 */}
+        {/* 好感度共鸣表（90%+ 触发星辉里程碑，100% 触发满共鸣金粉徽章） */}
         <div
           aria-label={`好感度 ${affection}%`}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/12 border border-pink-300/25 text-[11px] font-mono-tech text-pink-200 tabular-nums"
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono-tech tabular-nums transition-all duration-300 ${
+            affection >= 100
+              ? 'bg-gradient-to-r from-pink-500/25 via-purple-500/20 to-amber-400/25 border border-amber-300/50 text-amber-100 shadow-[0_0_18px_rgba(252,211,77,0.28)]'
+              : affection >= 90
+              ? 'bg-pink-500/18 border border-pink-300/40 text-pink-100 shadow-[0_0_14px_rgba(244,114,182,0.22)]'
+              : 'bg-pink-500/12 border border-pink-300/25 text-pink-200'
+          }`}
         >
           <Heart className="w-3.5 h-3.5 text-pink-400 fill-pink-400 animate-pulse shrink-0" />
           <span>{affection}%</span>
+          {affection >= 100 ? (
+            <span className="inline-flex items-center gap-0.5 text-[9px] text-amber-200 tracking-wider">
+              <Sparkles className="w-2.5 h-2.5 text-amber-300" />
+              MAX
+            </span>
+          ) : affection >= 90 ? (
+            <span className="text-[10px] text-amber-300/90 leading-none">✦</span>
+          ) : null}
         </div>
       </div>
 
@@ -211,10 +227,18 @@ export default function InteractiveGeminiStage({
 
       {/* 舞台中央内容区 */}
       <div className="relative my-auto flex flex-col items-center justify-center py-2 z-10 w-full">
-        <div className="text-[10px] font-mono-tech text-purple-200/65 tracking-[0.14em] mb-1.5 text-center px-2">
-          {mode === '3d'
-            ? '✦ 横向拖动旋转 · 点击【头顶 / 脸颊 / 身体】互动 ✦'
-            : '✦ 移动指针感受视差 · 点击【猫耳 / 脸颊 / 猫尾】互动 ✦'}
+        <div className="text-[10px] font-mono-tech text-purple-200/65 tracking-[0.12em] sm:tracking-[0.14em] mb-1.5 text-center px-1 whitespace-nowrap">
+          {mode === '3d' ? (
+            <>
+              <span className="sm:hidden">✦ 拖动旋转 · 轻触【头 / 脸 / 身体】互动 ✦</span>
+              <span className="hidden sm:inline">✦ 横向拖动旋转 · 点击【头顶 / 脸颊 / 身体】互动 ✦</span>
+            </>
+          ) : (
+            <>
+              <span className="sm:hidden">✦ 轻触【猫耳 / 脸颊 / 猫尾】触发互动 ✦</span>
+              <span className="hidden sm:inline">✦ 移动指针感受视差 · 点击【猫耳 / 脸颊 / 猫尾】互动 ✦</span>
+            </>
+          )}
         </div>
 
         <div className="relative w-full h-72 sm:h-80 my-auto">
@@ -232,21 +256,42 @@ export default function InteractiveGeminiStage({
                     mood={mood}
                     reaction={reaction}
                     resetViewSeq={resetViewSeq}
+                    autoOrbit={autoOrbit}
                   />
                 </Suspense>
               </div>
 
-              {/* 3D 就绪后的轻量视角复位微按钮（也可双击模型触发） */}
+              {/* 3D 就绪后的轻量控制栏：自动巡航 + 重置视角 */}
               {is3dReady && (
-                <button
-                  type="button"
-                  onClick={() => setResetViewSeq((n) => n + 1)}
-                  title="重置视角（也可双击模型归位）"
-                  className="absolute top-1 right-1 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#070513]/75 hover:bg-purple-500/25 active:scale-95 border border-purple-300/25 hover:border-amber-300/45 text-[10px] font-mono-tech text-purple-200/85 hover:text-amber-100 backdrop-blur-md transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
-                >
-                  <RotateCcw className="w-3 h-3 text-amber-300/90" />
-                  <span>重置视角</span>
-                </button>
+                <div className="absolute top-1 right-1 z-20 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={reducedMotion}
+                    aria-pressed={autoOrbit}
+                    onClick={() => setAutoOrbit((v) => !v)}
+                    title={reducedMotion ? '已开启减弱动态效果' : '切换 3D 自动环绕巡航'}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-mono-tech backdrop-blur-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/75 whitespace-nowrap ${
+                      reducedMotion
+                        ? 'opacity-40 cursor-not-allowed bg-[#070513]/60 border-white/10 text-slate-500'
+                        : autoOrbit
+                        ? 'bg-purple-500/30 border-purple-300/55 text-purple-50 shadow-[0_0_14px_rgba(168,85,247,0.3)] cursor-pointer active:scale-95'
+                        : 'bg-[#070513]/75 hover:bg-purple-500/20 border-purple-300/25 hover:border-purple-300/45 text-purple-200/80 hover:text-purple-100 cursor-pointer active:scale-95'
+                    }`}
+                  >
+                    <Orbit className={`w-3 h-3 ${autoOrbit ? 'text-amber-300 animate-spin' : 'text-purple-300/80'}`} style={autoOrbit ? { animationDuration: '5s' } : undefined} />
+                    <span>自动巡航</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setResetViewSeq((n) => n + 1)}
+                    title="重置视角（也可双击模型归位）"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#070513]/75 hover:bg-purple-500/25 active:scale-95 border border-purple-300/25 hover:border-amber-300/45 text-[10px] font-mono-tech text-purple-200/85 hover:text-amber-100 backdrop-blur-md transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3 h-3 text-amber-300/90" />
+                    <span>重置视角</span>
+                  </button>
+                </div>
               )}
 
               {/* 3D 加载态独立天文星盘光环（就绪后立即卸载，绝不与 2.5D 立绘卡重影叠画或后台空跑动画） */}

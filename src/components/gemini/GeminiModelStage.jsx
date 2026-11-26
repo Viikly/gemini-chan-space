@@ -238,11 +238,13 @@ export default function GeminiModelStage({
   mood = 'normal',
   reaction,
   resetViewSeq = 0,
+  autoOrbit = false,
 }) {
   const containerRef = useRef(null);
   const onStatusRef = useRef(onStatusChange);
   const onPartRef = useRef(onPart);
   const moodRef = useRef(mood);
+  const autoOrbitRef = useRef(autoOrbit);
   const pendingReactionRef = useRef(null);
   const pendingResetRef = useRef(false);
 
@@ -250,6 +252,7 @@ export default function GeminiModelStage({
     onStatusRef.current = onStatusChange;
     onPartRef.current = onPart;
     moodRef.current = mood;
+    autoOrbitRef.current = autoOrbit;
   });
 
   useEffect(() => {
@@ -527,6 +530,8 @@ export default function GeminiModelStage({
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.rotateSpeed = 0.6;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.65;
     renderer.domElement.style.touchAction = 'pan-y';
 
     let dragging = false;
@@ -1019,6 +1024,7 @@ gl_FragColor.rgb = graded;`,
         }
       }
 
+      controls.autoRotate = Boolean(autoOrbitRef.current && !dragging && !resettingCamera && !reducedMotion && model);
       controls.update();
       renderer.render(scene, camera);
     };

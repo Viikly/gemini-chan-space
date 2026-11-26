@@ -131,6 +131,7 @@ export default function StarfieldCanvas({
   timingRef,
   selectedCoreRef,
   onSelectCore,
+  telemetryRef,
 }) {
   const canvasRef = useRef(null);
 
@@ -218,6 +219,7 @@ export default function StarfieldCanvas({
     let prevStage = stageRef.current;
     let lastFrameTime = performance.now();
     let trailEmitAccum = 0;
+    let lastTelemetryPush = 0;
 
     let lastCursor = 'default';
     const setCursor = (next) => {
@@ -261,6 +263,44 @@ export default function StarfieldCanvas({
           onSelectCore(selectedCoreRef.current === 'viikly' ? null : 'viikly');
           haloWaves.push({ x: starScreenPos.bx, y: starScreenPos.by, r: 10, maxR: 220, thickness: 40, speed: 0.12, alpha: 0.75, color: '253, 224, 71', squash: 0.45, tilt: -0.22 });
           return;
+        }
+      }
+
+      // 点击空白星域：激发双层紫金引力涟漪并轻柔扰动邻近星尘
+      haloWaves.push({
+        x,
+        y,
+        r: 8,
+        maxR: 155,
+        thickness: 26,
+        speed: 0.11,
+        alpha: 0.42,
+        color: '192, 132, 252',
+        squash: 0.85,
+        tilt: 0,
+      });
+      haloWaves.push({
+        x,
+        y,
+        r: 4,
+        maxR: 105,
+        thickness: 18,
+        speed: 0.14,
+        alpha: 0.36,
+        color: '253, 224, 71',
+        squash: 0.85,
+        tilt: 0,
+      });
+      if (!reducedMotion) {
+        for (const s of bgStars) {
+          const dx = s.x - x;
+          const dy = s.y - y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 4 && dist < 210) {
+            const push = (1 - dist / 210) * 3.2;
+            s.pvx += (dx / dist) * push;
+            s.pvy += (dy / dist) * push;
+          }
         }
       }
 
@@ -438,6 +478,29 @@ export default function StarfieldCanvas({
         const b = a * Math.sqrt(1 - e * e);
         const orbX = a * (Math.cos(E) - e);
         const orbY = b * Math.sin(E);
+
+        // ~5 Hz 节流直写实时开普勒遥测 DOM（真近点角 ν 与精确活力公式相对速度比，零 React 重渲染）
+        if (telemetryRef?.current && now - lastTelemetryPush >= 200) {
+          lastTelemetryPush = now;
+          const rNorm = Math.max(0.05, 1 - e * Math.cos(E));
+          const speedRatio = Math.sqrt(Math.max(1, ((2 / rNorm) - 1) * ((1 + e) / (1 - e))));
+          const nuRad = 2 * Math.atan2(
+            Math.sqrt(1 + e) * Math.sin(E / 2),
+            Math.sqrt(1 - e) * Math.cos(E / 2),
+          );
+          const nuDeg = ((nuRad * 180) / Math.PI + 360) % 360;
+          const { anomalyEl, velocityEl, periastronEl } = telemetryRef.current;
+          if (anomalyEl) {
+            anomalyEl.textContent = `ν = ${nuDeg.toFixed(1).padStart(5, '0')}° · e = 0.720 · INC -12.6°`;
+          }
+          if (velocityEl) {
+            velocityEl.textContent = `ORBITAL VELOCITY: ${speedRatio.toFixed(2)}x v₀`;
+          }
+          if (periastronEl) {
+            const isNearPeriastron = speedRatio >= 3.2;
+            periastronEl.dataset.active = isNearPeriastron ? 'true' : 'false';
+          }
+        }
 
         const precession = postSec * precRate + 0.35;
         curOrbitA = a;
@@ -1151,7 +1214,7 @@ export default function StarfieldCanvas({
       window.removeEventListener('pointerdown', onPointerDown);
       if (animId !== null) cancelAnimationFrame(animId);
     };
-  }, [mouseRef, stageRef, timingRef, selectedCoreRef, onSelectCore]);
+  }, [mouseRef, stageRef, timingRef, selectedCoreRef, onSelectCore, telemetryRef]);
 
   return <canvas ref={canvasRef} className="fixed inset-0 w-screen h-screen pointer-events-none z-[1]" />;
 }
