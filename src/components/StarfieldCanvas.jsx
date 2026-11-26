@@ -151,8 +151,9 @@ export default function StarfieldCanvas({
       goldStar: createSoftStarSprite('253, 224, 71', true),
       whiteStar: createSoftStarSprite('255, 255, 255', true),
       mouseGlow: createMouseGlowSprite(),
-      nebulaPurple: createNebulaSprite('124, 58, 237', 0.16),
-      nebulaGold: createNebulaSprite('245, 158, 11', 0.09),
+      nebulaPurple: createNebulaSprite('124, 58, 237', 0.17),
+      nebulaGold: createNebulaSprite('245, 158, 11', 0.10),
+      nebulaCore: createNebulaSprite('168, 85, 247', 0.13),
       whiteStreak: createStreakSprite('255, 255, 255'),
       goldStreak: createStreakSprite('253, 224, 71'),
       purpleStreak: createStreakSprite('192, 132, 252'),
@@ -319,9 +320,19 @@ export default function StarfieldCanvas({
       prevStage = curStage;
 
       // 1. 深空星云大气底层 + 鼠标柔和星云光晕（全离屏精灵，零逐帧渐变开销）
-      const nebW = Math.max(w * 0.72, 460);
-      ctx.drawImage(sprites.nebulaPurple, cx - nebW * 0.62 + nx * -16, cy - nebW * 0.54 + ny * -14, nebW, nebW);
-      ctx.drawImage(sprites.nebulaGold, cx - nebW * 0.22 + nx * -10, cy - nebW * 0.42 + ny * -10, nebW * 0.85, nebW * 0.85);
+      const nebW = Math.max(w * 0.74, 480);
+      ctx.drawImage(sprites.nebulaPurple, cx - nebW * 0.64 + nx * -16, cy - nebW * 0.56 + ny * -14, nebW, nebW);
+      ctx.drawImage(sprites.nebulaGold, cx - nebW * 0.20 + nx * -10, cy - nebW * 0.42 + ny * -10, nebW * 0.86, nebW * 0.86);
+      if (stageRef.current === 'core' || stageRef.current === 'burst') {
+        const coreNebS = Math.max(minDim * 0.92, 340);
+        ctx.drawImage(
+          sprites.nebulaCore,
+          cx + anchorShiftX - coreNebS * 0.5 + nx * -8,
+          cy + anchorShiftY - coreNebS * 0.5 + ny * -8,
+          coreNebS,
+          coreNebS,
+        );
+      }
       if (mActive) {
         ctx.drawImage(sprites.mouseGlow, mx - 270, my - 270, 540, 540);
       }
@@ -356,6 +367,10 @@ export default function StarfieldCanvas({
       let curBaseDx = 0;
       let curBaseDy = 0;
       let curNormZ = 0;
+      let curOrbitA = 0;
+      let curOrbitB = 0;
+      let curOrbitEcc = 0.72;
+      let curPrecession = 0.35;
 
       if (isPostBurst) {
         // rAF 回调的 now 可能略早于 setTimeout 中记录的 performance.now()，必须钳制为非负避免负半径崩溃
@@ -425,6 +440,10 @@ export default function StarfieldCanvas({
         const orbY = b * Math.sin(E);
 
         const precession = postSec * precRate + 0.35;
+        curOrbitA = a;
+        curOrbitB = b;
+        curOrbitEcc = e;
+        curPrecession = precession;
         const cp = Math.cos(precession), sp = Math.sin(precession);
         const planeX = orbX * cp - orbY * sp;
         const planeZ = orbX * sp + orbY * cp;
@@ -799,6 +818,27 @@ export default function StarfieldCanvas({
           ctx.restore();
         }
 
+        // 极细开普勒真实椭圆轨道参考线（随进动同步微旋，强化天文星盘精密感）
+        if (curOrbitA > 8 && curOrbitB > 4) {
+          ctx.save();
+          ctx.scale(1, 0.48);
+          ctx.rotate(curPrecession);
+          ctx.beginPath();
+          ctx.ellipse(
+            -curOrbitA * curOrbitEcc * 0.5,
+            0,
+            Math.max(1, curOrbitA),
+            Math.max(1, curOrbitB),
+            0,
+            0,
+            Math.PI * 2,
+          );
+          ctx.strokeStyle = 'rgba(216, 180, 254, 0.11)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.restore();
+        }
+
         const axisLen = Math.max(1, maxDim * 0.46 * unfold);
         const hAxisGrad = ctx.createLinearGradient(-axisLen, 0, axisLen, 0);
         hAxisGrad.addColorStop(0, 'rgba(168, 85, 247, 0)');
@@ -876,7 +916,12 @@ export default function StarfieldCanvas({
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
 
-        const drawFrameTrail = (factor, rgb) => {
+        const speedA = Math.hypot(starScreenPos.vax, starScreenPos.vay);
+        const speedB = Math.hypot(starScreenPos.vbx, starScreenPos.vby);
+        const velBoostA = Math.min(1.45, 0.85 + speedA * 0.045);
+        const velBoostB = Math.min(1.45, 0.85 + speedB * 0.045);
+
+        const drawFrameTrail = (factor, rgb, velBoost) => {
           if (Math.abs(factor) < 0.03 || relHistory.length === 0) return;
           const absFactor = Math.min(1, Math.abs(factor));
           const headX = originX + curBaseDx * factor;
@@ -884,45 +929,90 @@ export default function StarfieldCanvas({
           const first = relHistory[0];
           const firstX = originX + first.dx * factor;
           const firstY = originY + first.dy * factor;
+          const baseWidth = 7.4 * velBoost;
+
           if (Math.hypot(headX - firstX, headY - firstY) > 0.2) {
             ctx.beginPath();
             ctx.moveTo(headX, headY);
             ctx.lineTo(firstX, firstY);
-            ctx.strokeStyle = `rgba(${rgb}, ${0.68 * absFactor})`;
-            ctx.lineWidth = 7.8;
+            ctx.strokeStyle = `rgba(${rgb}, ${Math.min(0.85, 0.68 * absFactor * velBoost)})`;
+            ctx.lineWidth = baseWidth;
             ctx.lineCap = 'round';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(headX, headY);
+            ctx.lineTo(firstX, firstY);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${0.42 * absFactor * velBoost})`;
+            ctx.lineWidth = Math.max(1.2, baseWidth * 0.28);
             ctx.stroke();
           }
           for (let i = 0; i < relHistory.length - 1; i++) {
             const h1 = relHistory[i];
             const h2 = relHistory[i + 1];
-            const ratio = Math.max(0, 1 - (now - h1.t) / 700);
+            const ratio = Math.max(0, 1 - (now - h1.t) / 720);
             if (ratio <= 0.01) continue;
+            const x1 = originX + h1.dx * factor;
+            const y1 = originY + h1.dy * factor;
+            const x2 = originX + h2.dx * factor;
+            const y2 = originY + h2.dy * factor;
+
             ctx.beginPath();
-            ctx.moveTo(originX + h1.dx * factor, originY + h1.dy * factor);
-            ctx.lineTo(originX + h2.dx * factor, originY + h2.dy * factor);
-            ctx.strokeStyle = `rgba(${rgb}, ${Math.pow(ratio, 2.2) * 0.68 * absFactor})`;
-            ctx.lineWidth = Math.pow(ratio, 1.4) * 7.8;
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = `rgba(${rgb}, ${Math.min(0.85, Math.pow(ratio, 2.1) * 0.68 * absFactor * velBoost)})`;
+            ctx.lineWidth = Math.pow(ratio, 1.35) * baseWidth;
             ctx.lineCap = 'round';
             ctx.stroke();
+
+            // 速度较高时在彗尾前段叠加炽白细芯，营造流星拉丝质感
+            if (ratio > 0.55) {
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.strokeStyle = `rgba(255, 255, 255, ${Math.pow((ratio - 0.55) / 0.45, 1.4) * 0.36 * absFactor})`;
+              ctx.lineWidth = Math.max(0.8, Math.pow(ratio, 1.6) * baseWidth * 0.25);
+              ctx.stroke();
+            }
           }
         };
-        drawFrameTrail(factorA, '192, 132, 252');
-        drawFrameTrail(factorB, '253, 224, 71');
+        drawFrameTrail(factorA, '192, 132, 252', velBoostA);
+        drawFrameTrail(factorB, '253, 224, 71', velBoostB);
 
         const distAB = Math.hypot(starAx - starBx, starAy - starBy);
-        if (distAB < 120 && postSec > 0.3) {
-          const slingSpark = Math.pow(1 - distAB / 120, 1.5);
+        if (distAB < 145 && postSec > 0.3) {
+          const slingSpark = Math.pow(1 - distAB / 145, 1.45);
+          const midX = (starAx + starBx) / 2;
+          const midY = (starAy + starBy) / 2;
+
+          // 近星点引力能量谐振弧与白金核心耀斑
+          const bridgeGrad = ctx.createLinearGradient(starAx, starAy, starBx, starBy);
+          bridgeGrad.addColorStop(0, `rgba(192, 132, 252, ${slingSpark * 0.85})`);
+          bridgeGrad.addColorStop(0.5, `rgba(255, 255, 255, ${slingSpark * 0.96})`);
+          bridgeGrad.addColorStop(1, `rgba(253, 224, 71, ${slingSpark * 0.85})`);
+
           ctx.beginPath();
           ctx.moveTo(starAx, starAy);
           ctx.lineTo(starBx, starBy);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${slingSpark * 0.92})`;
-          ctx.lineWidth = 1.5 + slingSpark * 2.8;
+          ctx.strokeStyle = bridgeGrad;
+          ctx.lineWidth = 1.4 + slingSpark * 2.8;
           ctx.stroke();
 
-          const midX = (starAx + starBx) / 2;
-          const midY = (starAy + starBy) / 2;
-          const flareS = 50 * slingSpark;
+          if (slingSpark > 0.12) {
+            drawSoftHaloWave(
+              ctx,
+              midX,
+              midY,
+              Math.max(12, 26 + slingSpark * 44),
+              16,
+              '216, 180, 254',
+              slingSpark * 0.38,
+              0.46,
+              -0.22,
+            );
+          }
+
+          const flareS = 54 * slingSpark;
           ctx.drawImage(sprites.whiteStar, midX - flareS / 2, midY - flareS / 2, flareS, flareS);
         }
 

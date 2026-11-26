@@ -237,12 +237,14 @@ export default function GeminiModelStage({
   onPart,
   mood = 'normal',
   reaction,
+  resetViewSeq = 0,
 }) {
   const containerRef = useRef(null);
   const onStatusRef = useRef(onStatusChange);
   const onPartRef = useRef(onPart);
   const moodRef = useRef(mood);
   const pendingReactionRef = useRef(null);
+  const pendingResetRef = useRef(false);
 
   useEffect(() => {
     onStatusRef.current = onStatusChange;
@@ -255,6 +257,12 @@ export default function GeminiModelStage({
       pendingReactionRef.current = reaction;
     }
   }, [reaction]);
+
+  useEffect(() => {
+    if (resetViewSeq > 0) {
+      pendingResetRef.current = true;
+    }
+  }, [resetViewSeq]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -522,8 +530,13 @@ export default function GeminiModelStage({
     renderer.domElement.style.touchAction = 'pan-y';
 
     let dragging = false;
+    let resettingCamera = false;
+    const defaultCamPos = new THREE.Vector3(0, 0.26, 1.28 / Math.tan(THREE.MathUtils.degToRad(15)));
+    const defaultTarget = new THREE.Vector3(0, 0.02, 0);
+
     const onControlStart = () => {
       dragging = true;
+      resettingCamera = false;
     };
     const onControlEnd = () => {
       dragging = false;
@@ -709,8 +722,8 @@ gl_FragColor.rgb = graded;`,
         orbitGroup.position.y = 0.04;
         orbitGroup.visible = true;
 
-        camera.position.set(0, 0.26, 1.28 / Math.tan(THREE.MathUtils.degToRad(15)));
-        controls.target.set(0, 0.02, 0);
+        camera.position.copy(defaultCamPos);
+        controls.target.copy(defaultTarget);
         controls.update();
 
         const polar = controls.getPolarAngle();
@@ -804,8 +817,13 @@ gl_FragColor.rgb = graded;`,
       onPartRef.current?.(part, { clientX: e.clientX, clientY: e.clientY });
     };
 
+    const onCanvasDblClick = () => {
+      pendingResetRef.current = true;
+    };
+
     renderer.domElement.addEventListener('pointerdown', onCanvasPointerDown);
     renderer.domElement.addEventListener('pointerup', onCanvasPointerUp);
+    renderer.domElement.addEventListener('dblclick', onCanvasDblClick);
 
     // 10. 渲染循环与视口/后台/上下文丢失自动暂停
     const clock = new THREE.Clock();
@@ -893,6 +911,25 @@ gl_FragColor.rgb = graded;`,
 
       if (model) {
         consumePendingReaction();
+
+        if (pendingResetRef.current) {
+          pendingResetRef.current = false;
+          resettingCamera = true;
+          targetYaw = 0;
+          targetPitch = 0;
+          rimFlash = Math.max(rimFlash, 0.42);
+        }
+
+        if (resettingCamera) {
+          const resetK = 1 - Math.exp(-dt * 9);
+          camera.position.lerp(defaultCamPos, resetK);
+          controls.target.lerp(defaultTarget, resetK);
+          if (camera.position.distanceTo(defaultCamPos) < 0.008) {
+            camera.position.copy(defaultCamPos);
+            controls.target.copy(defaultTarget);
+            resettingCamera = false;
+          }
+        }
 
         stepSpring(squash, 155, 10, dt);
         stepSpring(tiltZ, 140, 9.5, dt);
@@ -1034,6 +1071,7 @@ gl_FragColor.rgb = graded;`,
       document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.domElement.removeEventListener('pointerdown', onCanvasPointerDown);
       renderer.domElement.removeEventListener('pointerup', onCanvasPointerUp);
+      renderer.domElement.removeEventListener('dblclick', onCanvasDblClick);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.removeEventListener('start', onControlStart);

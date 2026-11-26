@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react';
-import { Heart, Rotate3d, Layers, Volume2, Loader2 } from 'lucide-react';
+import { Heart, Rotate3d, Layers, Volume2, RotateCcw } from 'lucide-react';
 import { useGeminiPersona } from '../hooks/useGeminiPersona';
 import GeminiHoloCard from './gemini/GeminiHoloCard';
 import { CHARACTER_GALLERY } from './gemini/characterForms';
@@ -19,6 +19,7 @@ export default function InteractiveGeminiStage({
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [isHovering, setIsHovering] = useState(false);
   const [reaction, setReaction] = useState({ part: null, seq: 0, side: 1 });
+  const [resetViewSeq, setResetViewSeq] = useState(0);
   const [prevFormSelectSeq, setPrevFormSelectSeq] = useState(formSelectSeq);
   const stageRef = useRef(null);
   const lookRafRef = useRef(0);
@@ -230,23 +231,41 @@ export default function InteractiveGeminiStage({
                     onPart={onPart}
                     mood={mood}
                     reaction={reaction}
+                    resetViewSeq={resetViewSeq}
                   />
                 </Suspense>
               </div>
 
-              {/* 3D 加载态独立星盘光环（就绪后立即卸载，绝不与 2.5D 立绘卡重影叠画或后台空跑动画） */}
+              {/* 3D 就绪后的轻量视角复位微按钮（也可双击模型触发） */}
+              {is3dReady && (
+                <button
+                  type="button"
+                  onClick={() => setResetViewSeq((n) => n + 1)}
+                  title="重置 3D 视角（也可双击模型）"
+                  aria-label="重置 3D 视角"
+                  className="absolute top-1 right-1 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#070513]/75 hover:bg-purple-500/25 active:scale-95 border border-purple-300/25 hover:border-amber-300/45 text-[10px] font-mono-tech text-purple-200/85 hover:text-amber-100 backdrop-blur-md transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
+                >
+                  <RotateCcw className="w-3 h-3 text-amber-300/90" />
+                  <span>重置视角</span>
+                </button>
+              )}
+
+              {/* 3D 加载态独立天文星盘光环（就绪后立即卸载，绝不与 2.5D 立绘卡重影叠画或后台空跑动画） */}
               {!is3dReady && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
-                  <div className="relative w-24 h-24 flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-full border border-purple-300/25 border-t-amber-300/80 animate-spin" />
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3.5 pointer-events-none">
+                  <div className="relative w-28 h-28 flex items-center justify-center">
+                    <div className="absolute inset-0 rounded-full border border-purple-300/20 border-t-amber-300/80 border-r-purple-400/50 animate-spin" style={{ animationDuration: '2.4s' }} />
                     <div
-                      className="absolute inset-3 rounded-full border border-dashed border-purple-300/35 animate-spin"
-                      style={{ animationDirection: 'reverse', animationDuration: '6s' }}
+                      className="absolute inset-2.5 rounded-full border border-dashed border-purple-300/35 animate-spin"
+                      style={{ animationDirection: 'reverse', animationDuration: '5.5s' }}
                     />
-                    <Loader2 className="w-5 h-5 animate-spin text-purple-200/90" />
+                    <div className="absolute inset-6 rounded-full border border-amber-300/25" />
+                    <span className="text-amber-300 text-sm drop-shadow-[0_0_10px_rgba(253,224,71,0.85)] animate-pulse">
+                      ✦
+                    </span>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#070513]/85 border border-purple-300/25 text-[11px] font-mono-tech text-purple-100/90 tracking-wider backdrop-blur-md">
-                    <span>星核模型装载中…</span>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#070513]/85 border border-purple-300/25 text-[10px] font-mono-tech text-purple-100/90 tracking-[0.16em] backdrop-blur-md">
+                    <span>CALIBRATING 3D CORE…</span>
                   </div>
                 </div>
               )}

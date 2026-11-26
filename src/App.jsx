@@ -233,18 +233,38 @@ export default function App() {
       touchStartYRef.current = null;
     };
     const onKeyDown = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const isEditable =
+        e.target instanceof Element &&
+        Boolean(e.target.closest('input, textarea, select, [contenteditable="true"]'));
+      if (isEditable) return;
+
       if (stageRef.current === 'idle' && (e.key === 'Enter' || e.key === ' ')) {
         // 避免劫持已聚焦按钮/彩蛋胶囊的原生键盘激活
-        if (e.target instanceof Element && e.target.closest('button, a, input, textarea, select, [role="button"]')) {
+        if (e.target instanceof Element && e.target.closest('button, a, [role="button"]')) {
           return;
         }
         e.preventDefault();
         triggerEnter();
-      } else if (stageRef.current === 'core' && e.key === 'Escape') {
-        if (selectedCoreRef.current) {
+      } else if (stageRef.current === 'core') {
+        if (e.key === 'Escape') {
+          if (selectedCoreRef.current) {
+            handleSelectCore(null);
+          } else {
+            handleReset();
+          }
+        } else if (e.key === '1') {
+          handleSelectCore('aster');
+        } else if (e.key === '2') {
           handleSelectCore(null);
-        } else {
-          handleReset();
+        } else if (e.key === '3') {
+          handleSelectCore('viikly');
+        } else if (e.key === 'Enter' && selectedCoreRef.current) {
+          if (e.target instanceof Element && e.target.closest('button, a, [role="button"]')) {
+            return;
+          }
+          e.preventDefault();
+          navigateToPage(selectedCoreRef.current === 'aster' ? '/aster' : '/viikly');
         }
       }
     };
@@ -259,7 +279,7 @@ export default function App() {
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [route, triggerEnter, handleReset, handleSelectCore]);
+  }, [route, triggerEnter, handleReset, handleSelectCore, navigateToPage]);
 
   // ==================== 独立多页面路由渲染 ====================
   if (route === '/aster') {
@@ -318,38 +338,49 @@ export default function App() {
         }}
       />
 
-      {/* 顶部星穹状态栏 */}
+      {/* 顶部星穹状态栏（与 /aster /viikly 观测站顶栏保持精密视觉同源） */}
       <nav
         aria-label="主导航"
-        className="relative z-20 flex items-center justify-between px-4 sm:px-10 py-4 sm:py-6 max-w-6xl mx-auto"
+        className="relative z-20 w-full border-b border-white/[0.06] bg-[#05040d]/35 backdrop-blur-md"
       >
-        <div className="flex items-center gap-2 text-xs sm:text-sm tracking-wider text-purple-100/90 font-medium">
-          <span className="inline-block w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_10px_#fcd34d]" />
-          <span>
-            {GEMINI_CONFIG.domain}
-            <span className="text-purple-400">{GEMINI_CONFIG.rootDomain}</span>
-          </span>
+        <div className="flex items-center justify-between px-4 sm:px-10 py-3.5 sm:py-4 max-w-6xl mx-auto">
+          <div className="flex items-center gap-2 text-xs sm:text-sm tracking-wider text-purple-100/90 font-medium">
+            <span className="inline-block w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_10px_#fcd34d]" />
+            <span>
+              {GEMINI_CONFIG.domain}
+              <span className="text-purple-400">{GEMINI_CONFIG.rootDomain}</span>
+            </span>
+          </div>
+
+          <div className="hidden md:flex items-center gap-2.5 text-[10px] font-mono-tech text-slate-400/75 tracking-[0.22em]">
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-400/60" />
+            <span>RA 04h22m · DEC +16°30&apos;</span>
+          </div>
+
+          <div className="text-[10px] sm:text-[11px] text-slate-400/80 tracking-[0.18em] font-mono-tech">
+            {GEMINI_CONFIG.codeName}
+          </div>
         </div>
-        <div className="text-[10px] sm:text-[11px] text-slate-400/80 tracking-[0.18em] font-mono-tech">
-          {GEMINI_CONFIG.codeName}
-        </div>
+        <div className="pointer-events-none absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-purple-300/20 to-transparent" />
       </nav>
 
       {stage !== 'core' ? (
         <LandingHero stage={stage} onEnter={triggerEnter} />
       ) : (
-        <section className="obs-hud-enter relative z-10 flex flex-col justify-between h-[calc(100dvh-56px)] sm:h-[calc(100dvh-76px)] max-w-6xl mx-auto px-4 sm:px-10 pb-5 sm:pb-8 pointer-events-none">
+        <section className="obs-hud-enter relative z-10 flex flex-col justify-between h-[calc(100dvh-52px)] sm:h-[calc(100dvh-60px)] max-w-6xl mx-auto px-4 sm:px-10 pt-3 pb-5 sm:pb-8 pointer-events-none">
           {/* 顶部参考系状态切换胶囊 */}
-          <div className="flex flex-col items-center gap-2 mt-0.5 pointer-events-auto">
+          <div className="flex flex-col items-center gap-2 pointer-events-auto">
             <div
               data-ui-layer
               role="group"
               aria-label="双子星参考系切换"
-              className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-[#09071a]/80 border border-purple-300/20 backdrop-blur-2xl shadow-[0_12px_36px_-10px_rgba(4,2,14,0.85),0_1px_0_rgba(255,255,255,0.08)_inset] max-w-full"
+              className="inline-flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-[#09071a]/82 border border-purple-300/20 backdrop-blur-2xl shadow-[0_12px_36px_-10px_rgba(4,2,14,0.85),0_1px_0_rgba(255,255,255,0.08)_inset] max-w-full"
             >
               <button
                 type="button"
                 aria-pressed={selectedCore === 'aster'}
+                aria-keyshortcuts="1"
+                title="切换至 Aster 紫星参考系 (快捷键 1)"
                 onClick={() => handleSelectCore('aster')}
                 className={`px-3 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 ${
                   selectedCore === 'aster'
@@ -359,11 +390,16 @@ export default function App() {
               >
                 <span>✦ ASTER</span>
                 <span className="hidden sm:inline"> 参考系 · 紫星锚定</span>
+                <kbd className="hidden lg:inline-block ml-1.5 px-1 py-0.5 text-[9px] rounded bg-white/[0.06] text-purple-200/65">
+                  1
+                </kbd>
               </button>
 
               <button
                 type="button"
                 aria-pressed={selectedCore === null}
+                aria-keyshortcuts="2"
+                title="切换至双星质心自由视野 (快捷键 2)"
                 onClick={() => handleSelectCore(null)}
                 className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all duration-200 cursor-pointer flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
                   selectedCore === null
@@ -373,11 +409,16 @@ export default function App() {
               >
                 <Orbit className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
                 <span>质心共舞</span>
+                <kbd className="hidden lg:inline-block px-1 py-0.5 text-[9px] rounded bg-white/[0.06] text-slate-300/65">
+                  2
+                </kbd>
               </button>
 
               <button
                 type="button"
                 aria-pressed={selectedCore === 'viikly'}
+                aria-keyshortcuts="3"
+                title="切换至 Viikly 金星参考系 (快捷键 3)"
                 onClick={() => handleSelectCore('viikly')}
                 className={`px-3 sm:px-4 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-wider transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 ${
                   selectedCore === 'viikly'
@@ -387,6 +428,9 @@ export default function App() {
               >
                 <span>✦ VIIKLY</span>
                 <span className="hidden sm:inline"> 参考系 · 金星锚定</span>
+                <kbd className="hidden lg:inline-block ml-1.5 px-1 py-0.5 text-[9px] rounded bg-white/[0.06] text-amber-200/65">
+                  3
+                </kbd>
               </button>
             </div>
           </div>
