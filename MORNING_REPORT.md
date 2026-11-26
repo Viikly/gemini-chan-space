@@ -51,6 +51,9 @@
 - **Commits**:
   - `74e515f` — `feat(core): add velocity comet trails, periastron shimmer, 1/2/3/Enter shortcuts, and 3D camera reset`
   - `bb9c55c` — `feat(visual): add interactive chronicles modal, live radio equalizer, 2.5D filigree, and Viikly telemetry dossier`
+  - `8a6f2c0` — `docs: record Round 2 rollout in MORNING_REPORT`
+  - `f76c284` — `fix(visual): fix Viikly mobile filter label, balance project/modal copy, and add radio Play/Pause a11y`
+  - `8294b43` — `fix(core): route 1/3->Enter warp focus to locked CTA and fix 3D reset button accessible name`
 - **Core Evolutions**:
   - **Engineering (`@engineer`)**:
     - Added galactic core nebula haze, Keplerian reference ellipse hairline, velocity-responsive comet tails with white-hot core filaments, and periastron gravitational flux arc/shimmer in `StarfieldCanvas.jsx`.
@@ -60,15 +63,16 @@
     - Built clickable Chronicles reading modal (`Esc`/backdrop/`ArrowLeft`/`ArrowRight`), Now Resonating radio bar with animated 4-bar CSS equalizer & Play/Pause toggle, compact `grid-cols-2` mobile profile grid, and observatory footer in `AsterPage.jsx`.
     - Elevated `GeminiHoloCard.jsx` with 4-corner celestial filigree ticks, 45° astrolabe markings, richer prismatic foil shimmer, and crisp form-switch transitions.
     - Redesigned `ViiklyPage.jsx` with asymmetric 2-column desktop hero + Lab Telemetry readout (`52.03°N · 8.53°E`), interactive domain filter pills (`ALL / ROBOTICS & SIM / GRAPHICS & WEB`), 3-column engineering spec metrics, hover sheen, and Maker-Lab footer.
-- **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (759ms, 0 errors).
-- **QA Critiques & Fixes**: *Awaiting `@qa` Round 2 multi-viewport verification (`1440x900`, `1920x1080`, `390x844`).*
-- **Verification**: *In QA*
+- **QA Critiques & Fixes**:
+  - Round 2 initial QA caught `/` `1`/`3` -> `Enter` focus hijack by stale frame pill, `重置视角` `aria-label` mismatch, mobile 3rd filter pill `WEB & SIM` mislabeling, and 3 minor CJK orphan wraps. All fixed in `f76c284` & `8294b43` and verified passing across all 3 viewports!
+- **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (805ms, 0 errors).
+- **Verification**: **ROUND 2 QA PASS** (`1440x900`, `1920x1080`, `390x844` — 0 console/page/network/image errors, 0 overflows, all new interactive flows verified).
 
 ---
 
-## Round 3 — `/viikly` Engineering Lab & Responsive Orbital Framing
+## Round 3 — Live Physics Telemetry, 3D Turntable & Interactive Deep-Dive
 
-- **Core Evolutions**: *Planned*
+- **Core Evolutions**: *In progress (`@engineer` + `@visual`)*
 - **QA Critiques & Fixes**: *Pending*
 - **Commits**: *Pending*
 - **Verification**: *Pending*
