@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Terminal,
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronsUpDown,
 } from 'lucide-react';
+import { prefersReducedMotion } from '../utils/deviceCapability';
 
 const FOCUS_AREAS = [
   { code: 'FOCUS 01', title: '具身智能 & ROS2', sub: 'HUMANOID CONTROL' },
@@ -156,14 +157,46 @@ const PROJECTS = [
   },
 ];
 
-export default function ViiklyPage({ onBack, onSwitchToAster }) {
-  const [activeDomain, setActiveDomain] = useState('all');
+export default function ViiklyPage({
+  onBack,
+  onSwitchToAster,
+  initialDomain = null,
+  initialSection = null,
+  entrySeq = 0,
+}) {
+  const [activeDomain, setActiveDomain] = useState(() => initialDomain || 'all');
+  const [prevEntrySeq, setPrevEntrySeq] = useState(entrySeq);
   const [expandedMap, setExpandedMap] = useState({});
   const [focusedMilestone, setFocusedMilestone] = useState(null);
+  const projectsSectionRef = useRef(null);
+
+  if (entrySeq !== prevEntrySeq) {
+    setPrevEntrySeq(entrySeq);
+    if (initialDomain) {
+      setActiveDomain(initialDomain);
+    }
+  }
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+    let raf1 = 0;
+    let raf2 = 0;
+    if (initialSection === 'projects' && projectsSectionRef.current) {
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          projectsSectionRef.current?.scrollIntoView({
+            behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    return () => {
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [initialSection, entrySeq]);
 
   const visibleProjects =
     activeDomain === 'all'
@@ -195,15 +228,17 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
     }
     setExpandedMap((prev) => ({ ...prev, [proj.id]: true }));
     requestAnimationFrame(() => {
-      document.getElementById(`project-${proj.id}`)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
+      requestAnimationFrame(() => {
+        document.getElementById(`project-${proj.id}`)?.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        });
       });
     });
   };
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#05040d] text-slate-100 relative selection:bg-amber-400/30">
+    <div className="min-h-[100dvh] w-full overflow-x-clip bg-[#05040d] text-slate-100 relative selection:bg-amber-400/30">
       {/* 氛围层次：香槟金极客微光 + 工程蓝图细网格 + 暗角与颗粒 */}
       <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-44 right-0 w-[520px] h-[520px] rounded-full bg-amber-500/9 blur-[145px]" />
@@ -379,7 +414,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
         </section>
 
         {/* ================= 核心工程项目详解（领域筛选 + 全部展开 + 可展开工程拆解蓝图） ================= */}
-        <section className="space-y-6">
+        <section id="viikly-projects" ref={projectsSectionRef} className="space-y-6 scroll-mt-20 sm:scroll-mt-24">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-3.5 md:gap-4 border-b border-amber-300/15 pb-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2.5">

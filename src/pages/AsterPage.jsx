@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Compass,
   ArrowLeft,
@@ -17,6 +17,35 @@ import {
 } from 'lucide-react';
 import InteractiveGeminiStage from '../components/InteractiveGeminiStage';
 import { CHARACTER_GALLERY } from '../components/gemini/characterForms';
+import { prefersReducedMotion } from '../utils/deviceCapability';
+
+const CHRONICLE_READ_KEY = 'aster-chronicles-read';
+let memoryReadIds = new Set();
+
+function loadSessionReadIds() {
+  try {
+    const raw = sessionStorage.getItem(CHRONICLE_READ_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        memoryReadIds = new Set(parsed);
+        return new Set(parsed);
+      }
+    }
+  } catch {
+    // 忽略隐私模式下存储读取异常
+  }
+  return new Set(memoryReadIds);
+}
+
+function saveSessionReadIds(nextSet) {
+  memoryReadIds = new Set(nextSet);
+  try {
+    sessionStorage.setItem(CHRONICLE_READ_KEY, JSON.stringify([...nextSet]));
+  } catch {
+    // 忽略存储写入异常
+  }
+}
 
 const PROFILE_SPECS = [
   { label: 'HAIR & EYES', value: '蓝紫长发 · 粉金异瞳', meta: 'PALETTE', accent: 'text-white' },
@@ -132,66 +161,180 @@ function EqualizerBars({ active, paused = false, size = 'md' }) {
   );
 }
 
-export default function AsterPage({ onBack, onSwitchToViikly }) {
+export default function AsterPage({
+  onBack,
+  onSwitchToViikly,
+  initialSection = null,
+  entrySeq = 0,
+}) {
   const [selectedArt, setSelectedArt] = useState(0);
   const [formSelectSeq, setFormSelectSeq] = useState(0);
   const [activeTrack, setActiveTrack] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [readingIndex, setReadingIndex] = useState(null);
-  const [readIds, setReadIds] = useState(() => new Set());
+  const [readIds, setReadIds] = useState(loadSessionReadIds);
+
+  const stageSectionRef = useRef(null);
+  const chroniclesSectionRef = useRef(null);
+  const radioSectionRef = useRef(null);
+  const backdropRef = useRef(null);
+  const modalRef = useRef(null);
+  const modalCloseBtnRef = useRef(null);
+  const lastTriggerRef = useRef(null);
+  const wasModalOpenRef = useRef(false);
 
   const activeGalleryForm = CHARACTER_GALLERY[selectedArt] ?? CHARACTER_GALLERY[0];
   const currentTrack = PLAYLIST[activeTrack] ?? PLAYLIST[0];
   const activeArticle = readingIndex !== null ? ASTER_ARTICLES[readingIndex] : null;
 
-  const openArticleAt = (idx) => {
-    const normalized = ((idx % ASTER_ARTICLES.length) + ASTER_ARTICLES.length) % ASTER_ARTICLES.length;
-    setReadingIndex(normalized);
-    const id = ASTER_ARTICLES[normalized]?.id;
-    if (id) {
-      setReadIds((prev) => {
-        if (prev.has(id)) return prev;
-        const next = new Set(prev);
-        next.add(id);
-        return next;
-      });
-    }
-  };
+  const markRead = useCallback((id) => {
+    if (!id) return;
+    setReadIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      saveSessionReadIds(next);
+      return next;
+    });
+  }, []);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  const openArticleAt = useCallback(
+    (idx) => {
+      if (readingIndex === null && document.activeElement instanceof HTMLElement) {
+        lastTriggerRef.current = document.activeElement;
+      }
+      const normalized = ((idx % ASTER_ARTICLES.length) + ASTER_ARTICLES.length) % ASTER_ARTICLES.length;
+      setReadingIndex(normalized);
+      markRead(ASTER_ARTICLES[normalized]?.id);
+    },
+    [readingIndex, markRead],
+  );
+
+  const closeArticle = useCallback(() => {
+    setReadingIndex(null);
   }, []);
 
   useEffect(() => {
-    if (readingIndex === null) return undefined;
-    const prevOverflow = document.body.style.overflow;
+    let raf1 = 0;
+    let raf2 = 0;
+    const target =
+      initialSection === 'radio'
+        ? radioSectionRef.current
+        : initialSection === 'chronicles'
+        ? chroniclesSectionRef.current
+        : null;
+    if (target) {
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          target.scrollIntoView({
+            behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    return () => {
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [initialSection, entrySeq]);
+
+  useEffect(() => {
+    if (readingIndex === null) {
+      if (wasModalOpenRef.current) {
+        wasModalOpenRef.current = false;
+        lastTriggerRef.current?.focus({ preventScroll: true });
+        lastTriggerRef.current = null;
+      }
+      return undefined;
+    }
+
+    const htmlEl = document.documentElement;
+    const prevHtmlOverflow = htmlEl.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyPadding = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - htmlEl.clientWidth;
+
+    htmlEl.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    if (!wasModalOpenRef.current) {
+      wasModalOpenRef.current = true;
+      requestAnimationFrame(() => {
+        modalCloseBtnRef.current?.focus({ preventScroll: true });
+      });
+    }
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setReadingIndex(null);
+        e.preventDefault();
+        closeArticle();
+      } else if (e.key === 'Tab') {
+        const panel = modalRef.current;
+        if (!panel) return;
+        const focusables = [...panel.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')];
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !panel.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !panel.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
       } else if (e.key === 'ArrowLeft') {
         const nextIdx = (readingIndex - 1 + ASTER_ARTICLES.length) % ASTER_ARTICLES.length;
         setReadingIndex(nextIdx);
-        const nextId = ASTER_ARTICLES[nextIdx]?.id;
-        if (nextId) {
-          setReadIds((prev) => (prev.has(nextId) ? prev : new Set([...prev, nextId])));
-        }
+        markRead(ASTER_ARTICLES[nextIdx]?.id);
       } else if (e.key === 'ArrowRight') {
         const nextIdx = (readingIndex + 1) % ASTER_ARTICLES.length;
         setReadingIndex(nextIdx);
-        const nextId = ASTER_ARTICLES[nextIdx]?.id;
-        if (nextId) {
-          setReadIds((prev) => (prev.has(nextId) ? prev : new Set([...prev, nextId])));
-        }
+        markRead(ASTER_ARTICLES[nextIdx]?.id);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
+
+    const backdrop = backdropRef.current;
+    const onOverlayWheel = (e) => {
+      const panel = modalRef.current;
+      if (!panel || !panel.contains(e.target)) {
+        e.preventDefault();
+        return;
+      }
+      const noScroll = panel.scrollHeight <= panel.clientHeight + 1;
+      const atTop = panel.scrollTop <= 0 && e.deltaY < 0;
+      const atBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1 && e.deltaY > 0;
+      if (noScroll || atTop || atBottom) {
+        e.preventDefault();
+      }
     };
-  }, [readingIndex]);
+    const onOverlayTouchMove = (e) => {
+      const panel = modalRef.current;
+      if (!panel || !panel.contains(e.target) || panel.scrollHeight <= panel.clientHeight + 1) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    backdrop?.addEventListener('wheel', onOverlayWheel, { passive: false });
+    backdrop?.addEventListener('touchmove', onOverlayTouchMove, { passive: false });
+
+    return () => {
+      htmlEl.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.paddingRight = prevBodyPadding;
+      window.removeEventListener('keydown', onKeyDown);
+      backdrop?.removeEventListener('wheel', onOverlayWheel);
+      backdrop?.removeEventListener('touchmove', onOverlayTouchMove);
+    };
+  }, [readingIndex, closeArticle, markRead]);
 
   const stepTrack = (delta) => {
     setActiveTrack((idx) => (idx + delta + PLAYLIST.length) % PLAYLIST.length);
@@ -199,7 +342,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#05040d] text-slate-100 relative selection:bg-purple-500/30">
+    <div className="min-h-[100dvh] w-full overflow-x-clip bg-[#05040d] text-slate-100 relative selection:bg-purple-500/30">
       {/* 氛围层次：克制星云光晕 + 细微天文网格 + 电影暗角与颗粒 */}
       <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-44 -left-36 w-[520px] h-[520px] rounded-full bg-purple-600/12 blur-[140px]" />
@@ -211,7 +354,10 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
       </div>
 
       {/* 顶部单行吸顶导航栏 */}
-      <header className="sticky top-0 z-30 backdrop-blur-2xl bg-[#05040d]/78 border-b border-purple-300/12">
+      <header
+        inert={Boolean(activeArticle)}
+        className="sticky top-0 z-30 backdrop-blur-2xl bg-[#05040d]/78 border-b border-purple-300/12"
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <button
             type="button"
@@ -242,11 +388,14 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
       </header>
 
       {/* 主体内容区 */}
-      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-12 sm:pb-16 space-y-14 sm:space-y-20">
+      <main
+        inert={Boolean(activeArticle)}
+        className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-12 sm:pb-16 space-y-14 sm:space-y-20"
+      >
         {/* ================= 第一部分：Gemini娘 角色立绘主视觉 & 设定档案 ================= */}
         <section className="grid lg:grid-cols-12 gap-7 lg:gap-9 items-stretch">
           {/* 左侧：2.5D / 3D 全息可交互看板娘舞台 (占 5 列) */}
-          <div className="lg:col-span-5 flex flex-col">
+          <div ref={stageSectionRef} className="lg:col-span-5 flex flex-col scroll-mt-20 sm:scroll-mt-24">
             <InteractiveGeminiStage
               forms={CHARACTER_GALLERY}
               activeFormIndex={selectedArt}
@@ -323,6 +472,16 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                       onClick={() => {
                         setSelectedArt(idx);
                         setFormSelectSeq((n) => n + 1);
+                        const stageEl = stageSectionRef.current;
+                        if (stageEl) {
+                          const rect = stageEl.getBoundingClientRect();
+                          if (rect.top < 56 || rect.bottom < 260) {
+                            stageEl.scrollIntoView({
+                              behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                              block: 'start',
+                            });
+                          }
+                        }
                       }}
                       className={`obs-sheen p-2.5 sm:p-3.5 rounded-2xl text-left cursor-pointer flex flex-row sm:flex-col items-center sm:items-stretch gap-3 sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
                         active ? 'obs-card-active' : 'obs-card'
@@ -408,7 +567,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
         </section>
 
         {/* ================= 第二部分：星际碎碎念与观测手记专栏 ================= */}
-        <section className="space-y-6">
+        <section id="aster-chronicles" ref={chroniclesSectionRef} className="space-y-6 scroll-mt-20 sm:scroll-mt-24">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-purple-300/15 pb-4">
             <div className="flex items-center gap-2.5">
               <BookOpen className="w-5 h-5 text-purple-300 shrink-0" />
@@ -481,7 +640,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
         </section>
 
         {/* ================= 第三部分：深夜星穹共鸣电台（Prev/Next + 扫光进度 + Aster 评语） ================= */}
-        <section className="space-y-5 sm:space-y-6">
+        <section id="aster-radio" ref={radioSectionRef} className="space-y-5 sm:space-y-6 scroll-mt-20 sm:scroll-mt-24">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-purple-300/15 pb-4">
             <div className="flex items-center gap-2.5">
               <Disc
@@ -679,15 +838,17 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
       {/* ================= 星际手记沉浸阅读模态框 ================= */}
       {activeArticle && (
         <div
+          ref={backdropRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="chronicle-modal-title"
-          onClick={() => setReadingIndex(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#03020a]/80 backdrop-blur-md"
+          onClick={closeArticle}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#03020a]/80 backdrop-blur-md overscroll-none"
         >
           <div
+            ref={modalRef}
             onClick={(e) => e.stopPropagation()}
-            className="obs-panel obs-modal-enter relative w-full max-w-2xl max-h-[85dvh] overflow-y-auto rounded-3xl p-6 sm:p-8"
+            className="obs-panel obs-modal-enter relative w-full max-w-2xl max-h-[85dvh] overflow-y-auto overscroll-contain rounded-3xl p-6 sm:p-8"
           >
             <div
               aria-hidden="true"
@@ -704,8 +865,9 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               </div>
 
               <button
+                ref={modalCloseBtnRef}
                 type="button"
-                onClick={() => setReadingIndex(null)}
+                onClick={closeArticle}
                 aria-label="关闭手记阅读框"
                 className="p-1.5 rounded-full bg-white/[0.05] hover:bg-purple-500/20 border border-white/15 text-slate-300 hover:text-white transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
               >
