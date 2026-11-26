@@ -75,6 +75,8 @@
 - **Commits**:
   - `93cf152` — `feat(core): add 5Hz live Keplerian telemetry, tap gravity ripples, 3D auto-turntable, and affection milestones`
   - `3cd8886` — `feat(visual): add expandable Viikly blueprint drawers, radio prev/next+commentary, modal scroll lock, and FORM 02 radar`
+  - `2dc5f8d` — `docs: record Round 3 rollout in MORNING_REPORT`
+  - `1ac04af` — `fix(core): split 3D auto-orbit and reset-view pills to opposite corners to clear cat ears`
 - **Core Evolutions**:
   - **Engineering (`@engineer`)**:
     - Added 5 Hz zero-rerender DOM-ref Keplerian telemetry (`ν` true anomaly, exact vis-viva `v/v₀` velocity ratio, `✦ PERIASTRON` close-approach glow badge) on `/` in `StarfieldCanvas.jsx` + `App.jsx`.
@@ -84,15 +86,16 @@
     - Added expandable Engineering Blueprint Drawers (`01 ARCHITECTURE` / `02 CHALLENGES` / `03 OUTCOMES`, `aria-expanded`, `aria-controls`) on `PROJ-01/02/03` in `ViiklyPage.jsx`.
     - Upgraded `/aster` Now Resonating Radio Console with Prev/Next track controls, 1-line Aster commentary per track, and animated resonance sweep bar; added clean modal body scroll lock (`overflow: hidden` + cleanup) and compact single-row mobile gallery pills in `AsterPage.jsx`.
     - Added concentric astrolabe radar pulse on `FORM 02` standby emblem in `GeminiHoloCard.jsx` and top-edge specular card gleams in `src/index.css`.
-- **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (794ms, 0 errors).
-- **QA Critiques & Fixes**: *Awaiting `@qa` Round 3 multi-viewport verification (`1440x900`, `1920x1080`, `390x844`).*
-- **Verification**: *In QA*
+- **QA Critiques & Fixes**:
+  - Round 3 initial QA caught 1 P1 visual overlap where `自动巡航` + `重置视角` placed side-by-side at top-right encroached on Gemini-chan's glowing cat ear on `390x844`. Fixed cleanly in `1ac04af` by splitting `自动巡航` (top-left) and `重置视角` (top-right) to opposite corners — verified clear on all 3 viewports!
+- **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (734ms, 0 errors).
+- **Verification**: **ROUND 3 QA PASS** (`1440x900`, `1920x1080`, `390x844` — 0 console/page/network/image errors, 0 overflows, 0 CJK orphans across all 8 states).
 
 ---
 
-## Round 4 — Cross-Page Micro-Interactions, Performance & A11y Polish
+## Round 4 — Signature Craft, Mobile Live Telemetry & Deep Cohesion
 
-- **Core Evolutions**: *Planned*
+- **Core Evolutions**: *In progress (`@engineer` + `@visual`)*
 - **QA Critiques & Fixes**: *Pending*
 - **Commits**: *Pending*
 - **Verification**: *Pending*
