@@ -48,10 +48,21 @@
 
 ## Round 2 — Bespoke Interactive Observatory & Atmospheric Depth
 
-- **Core Evolutions**: *In progress (`@engineer` + `@visual`)*
-- **QA Critiques & Fixes**: *Pending*
-- **Commits**: *Pending*
-- **Verification**: *Pending*
+- **Commits**:
+  - `74e515f` — `feat(core): add velocity comet trails, periastron shimmer, 1/2/3/Enter shortcuts, and 3D camera reset`
+  - `bb9c55c` — `feat(visual): add interactive chronicles modal, live radio equalizer, 2.5D filigree, and Viikly telemetry dossier`
+- **Core Evolutions**:
+  - **Engineering (`@engineer`)**:
+    - Added galactic core nebula haze, Keplerian reference ellipse hairline, velocity-responsive comet tails with white-hot core filaments, and periastron gravitational flux arc/shimmer in `StarfieldCanvas.jsx`.
+    - Added power-user keyboard navigation (`1` = Aster, `2` = Barycenter, `3` = Viikly, `Enter` = warp into locked core) with desktop `<kbd>` keycap hints and harmonized top observatory `<nav>` with coordinate bar in `App.jsx`.
+    - Added smooth damped 3D camera reset (micro-button + canvas double-click) and bespoke concentric astrolabe 3D loader in `GeminiModelStage.jsx` & `InteractiveGeminiStage.jsx`.
+  - **Visual & Interactive (`@visual`)**:
+    - Built clickable Chronicles reading modal (`Esc`/backdrop/`ArrowLeft`/`ArrowRight`), Now Resonating radio bar with animated 4-bar CSS equalizer & Play/Pause toggle, compact `grid-cols-2` mobile profile grid, and observatory footer in `AsterPage.jsx`.
+    - Elevated `GeminiHoloCard.jsx` with 4-corner celestial filigree ticks, 45° astrolabe markings, richer prismatic foil shimmer, and crisp form-switch transitions.
+    - Redesigned `ViiklyPage.jsx` with asymmetric 2-column desktop hero + Lab Telemetry readout (`52.03°N · 8.53°E`), interactive domain filter pills (`ALL / ROBOTICS & SIM / GRAPHICS & WEB`), 3-column engineering spec metrics, hover sheen, and Maker-Lab footer.
+- **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (759ms, 0 errors).
+- **QA Critiques & Fixes**: *Awaiting `@qa` Round 2 multi-viewport verification (`1440x900`, `1920x1080`, `390x844`).*
+- **Verification**: *In QA*
 
 ---
 
