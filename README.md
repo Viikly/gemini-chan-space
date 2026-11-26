@@ -52,6 +52,11 @@ gemini-chan-space/
 ├── docs/
 │   └── preview.png                        # 首页视觉预览截图
 ├── public/
+│   ├── images/
+│   │   ├── gemini-form-01.webp            # 2.5D 全息看板 · 观星魔女立绘
+│   │   └── gemini-form-03.webp            # 2.5D 全息看板 · 星核礼装立绘
+│   ├── models/
+│   │   └── gemini-chan.glb                # Three.js 3D 看板娘模型（Meshopt 压缩）
 │   ├── favicon.svg                        # 站点图标
 │   └── og-preview.png                     # Open Graph 社交分享预览图
 ├── src/
@@ -60,14 +65,16 @@ gemini-chan-space/
 │   ├── hooks/
 │   │   └── useGeminiPersona.js            # 看板娘台词、心情与好感度持久化 Hook
 │   ├── utils/
-│   │   └── deviceCapability.js            # WebGL / 低功耗 / 减弱动态效果探测
+│   │   └── deviceCapability.js            # WebGL2 / 低功耗 / 减弱动态效果探测
 │   ├── components/
 │   │   ├── gemini/
+│   │   │   ├── characterForms.js          # 立绘形态清单、占位文案与热区标定
 │   │   │   ├── dialogues.js               # 看板娘互动台词数据
-│   │   │   ├── GeminiModelStage.jsx       # Three.js 原生 3D 舞台（按需懒加载）
-│   │   │   └── GeminiSvgAvatar.jsx        # 2.5D 视差 SVG 猫娘（占位与兜底）
-│   │   ├── InteractiveGeminiStage.jsx     # 看板娘容器（3D / 2.5D 切换与交互分发）
-│   │   ├── LandingHero.jsx                # 欢迎首屏、衬线主标题与磁吸流光按钮
+│   │   │   ├── GeminiHoloCard.jsx         # 2.5D 全息分层立绘卡（视差与待机占位）
+│   │   │   └── GeminiModelStage.jsx       # Three.js 原生 3D 舞台（按需懒加载）
+│   │   ├── InteractiveGeminiStage.jsx     # 看板娘容器（3D / 2.5D 切换与异常降级）
+│   │   ├── LandingHero.jsx                # 欢迎首屏、目镜分划板与磁吸流光按钮
+│   │   ├── RouteErrorBoundary.jsx         # 路由懒加载失败兜底与重试恢复边界
 │   │   └── StarfieldCanvas.jsx            # Canvas 星空粒子、引力与开普勒双星引擎
 │   ├── pages/
 │   │   ├── AsterPage.jsx                  # /aster 灵感观测台独立页面

@@ -652,11 +652,12 @@ export default function AsterPage({
               </h2>
             </div>
             <span className="text-[11px] sm:text-xs font-mono-tech tracking-[0.16em] text-purple-300/85 whitespace-nowrap">
-              EMO-POP / ALT-ROCK / MYGO!!!!!
+              <span className="sm:hidden">氛围歌单 · 音源待接入</span>
+              <span className="hidden sm:inline">CURATED PLAYLIST · 氛围律动歌单（音源待接入）</span>
             </span>
           </div>
 
-          {/* Now Resonating 升级控制台 */}
+          {/* 氛围律动电台控制台（纯视觉动效展示，显式标注待接入音源避免误导） */}
           <div className="obs-panel rounded-2xl relative overflow-hidden">
             <div
               aria-hidden="true"
@@ -670,25 +671,27 @@ export default function AsterPage({
                     <EqualizerBars active paused={!isPlaying} />
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-[10px] font-mono-tech tracking-[0.18em]">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-mono-tech tracking-[0.16em]">
                       <span className={isPlaying ? 'text-amber-300' : 'text-slate-400'}>
-                        {isPlaying ? 'NOW RESONATING' : 'STANDBY PAUSED'}
+                        {isPlaying ? 'VISUAL VIBE · 氛围律动' : 'VISUAL VIBE · 律动静置'}
                       </span>
                       <span className="text-slate-600">·</span>
-                      <span className="text-purple-200/85 whitespace-nowrap">{currentTrack.freq}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white/[0.04] border border-purple-300/20 text-[9.5px] text-purple-200/85 whitespace-nowrap">
+                        无声氛围模式 · 待接入音源
+                      </span>
                       <span className="hidden sm:inline text-slate-600">·</span>
                       <span className="hidden sm:inline text-slate-400 whitespace-nowrap">
                         {currentTrack.bpm}
                       </span>
                     </div>
-                    <div className="text-sm sm:text-[15px] font-medium text-white truncate mt-0.5">
+                    <div className="text-sm sm:text-[15px] font-medium text-white truncate mt-1">
                       {currentTrack.title}
                       <span className="text-slate-400 font-normal"> — {currentTrack.artist}</span>
                     </div>
                   </div>
                 </div>
 
-                {/* 曲目切换 + Play/Pause 控制组 */}
+                {/* 曲目切换 + 律动开关控制组 */}
                 <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-white/8">
                   <span className="sm:hidden px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[10.5px] font-mono-tech text-purple-200 whitespace-nowrap">
                     {currentTrack.bpm}
@@ -698,7 +701,7 @@ export default function AsterPage({
                     <button
                       type="button"
                       onClick={() => stepTrack(-1)}
-                      aria-label="上一首曲目"
+                      aria-label="上一首推荐曲目"
                       className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-purple-500/20 border border-purple-300/25 hover:border-purple-300/50 flex items-center justify-center text-purple-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
                     >
                       <ChevronLeft className="w-4 h-4" />
@@ -707,19 +710,19 @@ export default function AsterPage({
                     <button
                       type="button"
                       aria-pressed={isPlaying}
-                      aria-label={isPlaying ? '暂停电台动效' : '恢复电台动效'}
+                      aria-label={isPlaying ? '暂停氛围律动' : '开启氛围律动'}
                       onClick={() => setIsPlaying((p) => !p)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/32 border border-purple-300/40 text-xs font-mono-tech text-white tracking-wider transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
                     >
                       {isPlaying ? (
                         <>
                           <Pause className="w-3.5 h-3.5 text-amber-300" />
-                          <span>PAUSE</span>
+                          <span>暂停律动</span>
                         </>
                       ) : (
                         <>
                           <Play className="w-3.5 h-3.5 text-amber-300" />
-                          <span>RESUME</span>
+                          <span>开启律动</span>
                         </>
                       )}
                     </button>
@@ -727,7 +730,7 @@ export default function AsterPage({
                     <button
                       type="button"
                       onClick={() => stepTrack(1)}
-                      aria-label="下一首曲目"
+                      aria-label="下一首推荐曲目"
                       className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-purple-500/20 border border-purple-300/25 hover:border-purple-300/50 flex items-center justify-center text-purple-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -789,7 +792,7 @@ export default function AsterPage({
                     <span className="inline-flex items-center gap-1.5">
                       <Radio className="w-3.5 h-3.5 shrink-0" />
                       <span>
-                        {active ? (isPlaying ? 'RESONATING NOW' : 'PAUSED') : 'CLICK TO TUNE'}
+                        {active ? (isPlaying ? '氛围律动中' : '律动已静置') : '切换歌单推荐'}
                       </span>
                     </span>
                     {active && <EqualizerBars active paused={!isPlaying} size="sm" />}

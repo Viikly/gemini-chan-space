@@ -14,6 +14,11 @@ export const CHARACTER_GALLERY = [
     accentHex: '#a855f7',
     secondaryHex: '#f59e0b',
     switchLine: '✦ 已切换至「观星魔女 · 初始形态」！蓝紫星轨同步率 100% 喵～',
+    hitZones: [
+      { part: 'head', label: '摸摸猫耳', className: 'top-[6%] left-[18%] w-[64%] h-[18%]' },
+      { part: 'face', label: '戳戳脸颊', className: 'top-[24%] left-[26%] w-[48%] h-[16%]' },
+      { part: 'tail', label: '触碰猫尾与衣摆', className: 'top-[40%] left-[12%] w-[76%] h-[52%]' },
+    ],
   },
   {
     id: 'outfit-02',
@@ -22,13 +27,19 @@ export const CHARACTER_GALLERY = [
     shortTag: 'RAINY NIGHT · CASUAL',
     badge: 'CASUAL · 宽松卫衣 / 咖啡杯',
     desc: '比勒费尔德冷雨夜的居家伴写形态，手捧热美式，偶尔凑到屏前吐槽你的物理公式。',
-    aspect: '待换装 · 预留槽位',
+    aspect: '待接入立绘 · 预留槽位',
     // 放好图片后改为 '/images/gemini-form-02.webp' 即可自动显示立绘
     src: null,
     isTransparent: false,
     accentHex: '#ec4899',
     secondaryHex: '#f59e0b',
     switchLine: '✦ 换上比勒费尔德雨夜宅家卫衣啦！这杯热美式分你一半，代码不准写挂哦～',
+    standbySwitchLine: '✦「比勒费尔德雨夜 · 宅家卫衣」立绘还在筹备中，当前展示星轨待机占位卡，接入图片后即可换装喵～',
+    hitZones: [
+      { part: 'head', label: '摸摸猫耳', className: 'top-[6%] left-[14%] w-[72%] h-[24%]' },
+      { part: 'face', label: '戳戳脸颊', className: 'top-[30%] left-[22%] w-[56%] h-[22%]' },
+      { part: 'tail', label: '触碰猫尾与衣摆', className: 'top-[52%] left-[10%] w-[80%] h-[40%]' },
+    ],
   },
   {
     id: 'outfit-03',
@@ -43,5 +54,10 @@ export const CHARACTER_GALLERY = [
     accentHex: '#f59e0b',
     secondaryHex: '#c084fc',
     switchLine: '✦ Argon 满血星核礼装觉醒！双星引力已锁定，今天也由本小姐带飞喵！',
+    hitZones: [
+      { part: 'head', label: '摸摸猫耳', className: 'top-[6%] left-[20%] w-[60%] h-[15%]' },
+      { part: 'face', label: '戳戳脸颊', className: 'top-[21%] left-[26%] w-[48%] h-[13%]' },
+      { part: 'tail', label: '触碰猫尾与衣摆', className: 'top-[34%] left-[10%] w-[80%] h-[58%]' },
+    ],
   },
 ];

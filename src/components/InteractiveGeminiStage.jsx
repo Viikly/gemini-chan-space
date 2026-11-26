@@ -66,8 +66,13 @@ export default function InteractiveGeminiStage({
   } = useGeminiPersona();
 
   useEffect(() => {
-    if (formSelectSeq > 0 && activeForm?.switchLine) {
-      say(activeForm.switchLine);
+    if (formSelectSeq > 0) {
+      const nextLine = activeForm?.src
+        ? activeForm.switchLine
+        : activeForm?.standbySwitchLine || '✦ 该形态立绘尚未接入，当前展示全息待机占位卡喵～';
+      if (nextLine) {
+        say(nextLine);
+      }
     }
   }, [formSelectSeq, activeForm, say]);
 

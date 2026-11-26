@@ -35,21 +35,21 @@ const REACTION_CLASSES = {
   body: ['holo-react-body-a', 'holo-react-body-b'],
 };
 
-const HIT_ZONES = [
+const DEFAULT_HIT_ZONES = [
   {
     part: 'head',
     label: '摸摸猫耳',
-    className: 'top-[4%] left-[14%] w-[72%] h-[28%]',
+    className: 'top-[6%] left-[18%] w-[64%] h-[18%]',
   },
   {
     part: 'face',
     label: '戳戳脸颊',
-    className: 'top-[32%] left-[22%] w-[56%] h-[20%]',
+    className: 'top-[24%] left-[26%] w-[48%] h-[16%]',
   },
   {
     part: 'tail',
     label: '触碰猫尾与衣摆',
-    className: 'top-[52%] left-[10%] w-[80%] h-[40%]',
+    className: 'top-[40%] left-[12%] w-[76%] h-[52%]',
   },
 ];
 
@@ -119,7 +119,8 @@ export default function GeminiHoloCard({
 
   const renderHitZones = () => {
     if (isLoadingOverlay || !onPart) return null;
-    return HIT_ZONES.map((zone) => (
+    const zones = activeForm?.hitZones ?? DEFAULT_HIT_ZONES;
+    return zones.map((zone) => (
       <button
         key={zone.part}
         type="button"
@@ -348,7 +349,7 @@ export default function GeminiHoloCard({
                           className="w-1.5 h-1.5 rounded-full animate-pulse shrink-0"
                           style={{ backgroundColor: accentHex }}
                         />
-                        <span>正在换装 · PORTRAIT STANDBY</span>
+                        <span>待接入立绘 · STANDBY SLOT</span>
                       </div>
                     </div>
                   ) : (
