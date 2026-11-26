@@ -8,6 +8,7 @@ import {
   Rocket,
   MapPin,
   Layers,
+  ChevronDown,
 } from 'lucide-react';
 
 const FOCUS_AREAS = [
@@ -46,6 +47,26 @@ const PROJECTS = [
       { k: 'PIPELINE', v: 'Isaac Lab → Sim-to-Real' },
       { k: 'MIDDLEWARE', v: 'ROS2 Humble + Docker' },
     ],
+    blueprint: [
+      {
+        index: '01',
+        label: 'ARCHITECTURE',
+        title: '机-电-软全链路架构',
+        detail: '覆盖本体机械装配、配电线束与 EtherCAT/CAN 通信拓扑，构建宿主机 Ubuntu + Docker 隔离镜像与 ROS2 Humble 节点控制链路。',
+      },
+      {
+        index: '02',
+        label: 'CHALLENGES',
+        title: '关节零点与跨环境对齐',
+        detail: '解决多自由度电机上电零位漂移、驱动依赖冲突及仿真与实机动力学参数差异，确保关节限位与力矩反馈安全收敛。',
+      },
+      {
+        index: '03',
+        label: 'OUTCOMES',
+        title: '实机联调与策略闭环验证',
+        detail: '完成全身关节标定与上电自检，稳定跑通官方 Isaac Lab RL 训练并导出可直接部署的推理权重。',
+      },
+    ],
     stack: ['Ubuntu 22.04', 'ROS2 Humble', 'Isaac Sim', 'Isaac Lab', 'Docker', 'Zero-Calibration'],
   },
   {
@@ -62,6 +83,26 @@ const PROJECTS = [
       { k: 'SIMULATOR', v: 'PhysX GPU Dynamics' },
       { k: 'INPUT LOOP', v: 'Gamepad → Joint Vel' },
       { k: 'FOCUS', v: 'Realtime Robustness' },
+    ],
+    blueprint: [
+      {
+        index: '01',
+        label: 'ARCHITECTURE',
+        title: '实时输入到物理步进闭环',
+        detail: '通过 Python 控制节点采集手柄摇杆与按键轴向信号，经死区滤波与限幅映射为机身线速度、偏航角速度与步态指令。',
+      },
+      {
+        index: '02',
+        label: 'CHALLENGES',
+        title: '低延迟响应与姿态稳定',
+        detail: '平衡 PhysX 高频物理步进与外设轮询频率，抑制突变速度输入导致的机身失衡与足端打滑。',
+      },
+      {
+        index: '03',
+        label: 'OUTCOMES',
+        title: '可复现遥操作测试基准',
+        detail: '实现丝滑的实时人工接管与极端转向/急停鲁棒性压测，为后续策略微调提供直观交互验证场。',
+      },
     ],
     stack: ['Python', 'NVIDIA Isaac Lab', 'Gamepad Control', 'Reinforcement Learning'],
   },
@@ -81,12 +122,33 @@ const PROJECTS = [
       { k: 'RENDERER', v: 'Canvas 2D + Three.js WebGL' },
       { k: 'FRAME', v: 'Galilean Core Locking' },
     ],
+    blueprint: [
+      {
+        index: '01',
+        label: 'ARCHITECTURE',
+        title: '双引擎物理与全息交互架构',
+        detail: '首页采用零依赖 Canvas 2D 开普勒数值解算器 + 离屏高斯贴图缓存；子星域融合 Three.js 3D 着色器与 2.5D 视差全息卡。',
+      },
+      {
+        index: '02',
+        label: 'CHALLENGES',
+        title: '帧率预算与跨视口自适应',
+        detail: '处理高 DPR 渲染开销、WebGL 上下文安全回收、单飞模型缓存，以及移动端竖屏双星轨道与 HUD 零重叠编排。',
+      },
+      {
+        index: '03',
+        label: 'OUTCOMES',
+        title: '丝滑 60fps 个人数字观测站',
+        detail: '在 1920px 宽屏与 390px 移动端均实现零报错、零溢出与零断字的高完成度沉浸体验。',
+      },
+    ],
     stack: ['React 19', 'Canvas 2D', 'Three.js', 'Tailwind CSS', 'Vite', 'Alibaba Cloud ECS'],
   },
 ];
 
 export default function ViiklyPage({ onBack, onSwitchToAster }) {
   const [activeDomain, setActiveDomain] = useState('all');
+  const [expandedMap, setExpandedMap] = useState({});
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -96,6 +158,10 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
     activeDomain === 'all'
       ? PROJECTS
       : PROJECTS.filter((proj) => proj.domain === activeDomain);
+
+  const toggleProject = (id) => {
+    setExpandedMap((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   return (
     <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#05040d] text-slate-100 relative selection:bg-amber-400/30">
@@ -200,7 +266,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
             </aside>
           </div>
 
-          {/* 4 项核心能力矩阵（移动端 2x2 紧凑零断字，桌面 4 列） */}
+          {/* 4 项核心能力矩阵 */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {FOCUS_AREAS.map((item) => (
               <div key={item.code} className="obs-card-gold p-3 sm:p-4 rounded-2xl">
@@ -218,7 +284,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
           </div>
         </section>
 
-        {/* ================= 核心工程项目详解（支持领域交互筛选 + 工程指标条） ================= */}
+        {/* ================= 核心工程项目详解（领域筛选 + 可展开工程拆解蓝图） ================= */}
         <section className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-amber-300/15 pb-4">
             <div className="space-y-1">
@@ -270,70 +336,129 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
           </div>
 
           <div className="grid gap-5 sm:gap-6">
-            {visibleProjects.map((proj) => (
-              <article
-                key={proj.id}
-                className="obs-card-gold obs-sheen p-5 sm:p-8 rounded-3xl hover:-translate-y-0.5"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-mono-tech mb-4">
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                    <span className="px-3 py-1 rounded-full bg-amber-400/14 border border-amber-300/35 text-amber-200 whitespace-nowrap shrink-0">
-                      {proj.id}
-                    </span>
-                    <span className="text-purple-200/90">{proj.role}</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-slate-300/85 text-[11px] whitespace-nowrap">
-                      {proj.period}
+            {visibleProjects.map((proj) => {
+              const isExpanded = Boolean(expandedMap[proj.id]);
+              return (
+                <article
+                  key={proj.id}
+                  className="obs-card-gold obs-sheen p-5 sm:p-8 rounded-3xl hover:-translate-y-0.5"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-mono-tech mb-4">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                      <span className="px-3 py-1 rounded-full bg-amber-400/14 border border-amber-300/35 text-amber-200 whitespace-nowrap shrink-0">
+                        {proj.id}
+                      </span>
+                      <span className="text-purple-200/90">{proj.role}</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-slate-300/85 text-[11px] whitespace-nowrap">
+                        {proj.period}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-emerald-300 whitespace-nowrap shrink-0">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{proj.status}</span>
                     </span>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-emerald-300 whitespace-nowrap shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>{proj.status}</span>
-                  </span>
-                </div>
 
-                <h3 className="obs-text-balance text-[17px] sm:text-2xl font-semibold text-white mb-2.5 leading-snug">
-                  <span className="block sm:inline">{proj.titleLead}</span>
-                  {proj.titleSep && (
-                    <span aria-hidden="true" className="hidden sm:inline text-amber-300/60">
-                      {proj.titleSep}
-                    </span>
-                  )}
-                  <span className="block sm:inline">{proj.titleCore}</span>
-                </h3>
-                <div className="text-xs font-mono-tech text-amber-200/88 mb-4 leading-relaxed">
-                  ✦ {proj.highlight}
-                </div>
-                <p className="obs-text-balance max-w-3xl text-[13.5px] sm:text-sm text-slate-300/86 leading-[1.82] font-light mb-5">
-                  {proj.desc}
-                </p>
+                  <h3 className="obs-text-balance text-[17px] sm:text-2xl font-semibold text-white mb-2.5 leading-snug">
+                    <span className="block sm:inline">{proj.titleLead}</span>
+                    {proj.titleSep && (
+                      <span aria-hidden="true" className="hidden sm:inline text-amber-300/60">
+                        {proj.titleSep}
+                      </span>
+                    )}
+                    <span className="block sm:inline">{proj.titleCore}</span>
+                  </h3>
+                  <div className="text-xs font-mono-tech text-amber-200/88 mb-4 leading-relaxed">
+                    ✦ {proj.highlight}
+                  </div>
+                  <p className="obs-text-balance max-w-3xl text-[13.5px] sm:text-sm text-slate-300/86 leading-[1.82] font-light mb-5">
+                    {proj.desc}
+                  </p>
 
-                {/* 工程核心参数条 */}
-                <div className="grid sm:grid-cols-3 divide-y divide-white/[0.06] sm:divide-y-0 sm:divide-x mb-5 px-3 py-1.5 sm:p-3 rounded-2xl bg-[#08060f]/75 border border-amber-300/14">
-                  {proj.metrics.map((m) => (
-                    <div key={m.k} className="py-2 sm:py-0.5 sm:px-3 first:sm:pl-1.5 last:sm:pr-1.5">
-                      <div className="text-[9.5px] font-mono-tech tracking-[0.16em] text-slate-500">
-                        {m.k}
+                  {/* 工程核心参数条 */}
+                  <div className="grid sm:grid-cols-3 divide-y divide-white/[0.06] sm:divide-y-0 sm:divide-x mb-5 px-3 py-1.5 sm:p-3 rounded-2xl bg-[#08060f]/75 border border-amber-300/14">
+                    {proj.metrics.map((m) => (
+                      <div key={m.k} className="py-2 sm:py-0.5 sm:px-3 first:sm:pl-1.5 last:sm:pr-1.5">
+                        <div className="text-[9.5px] font-mono-tech tracking-[0.16em] text-slate-500">
+                          {m.k}
+                        </div>
+                        <div className="text-xs font-mono-tech text-amber-100/90 mt-0.5 truncate">
+                          {m.v}
+                        </div>
                       </div>
-                      <div className="text-xs font-mono-tech text-amber-100/90 mt-0.5 truncate">
-                        {m.v}
+                    ))}
+                  </div>
+
+                  {/* 技术栈与工程蓝图抽屉开关 */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Layers className="w-3.5 h-3.5 text-amber-300/65 mr-0.5 shrink-0" />
+                      {proj.stack.map((t) => (
+                        <span
+                          key={t}
+                          className="text-[11px] sm:text-xs font-mono-tech px-3 py-1 rounded-full bg-[#090711]/80 border border-amber-300/22 text-amber-100/90 whitespace-nowrap"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={`blueprint-${proj.id}`}
+                      onClick={() => toggleProject(proj.id)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-400/10 hover:bg-amber-400/20 border border-amber-300/30 hover:border-amber-300/55 text-[11px] font-mono-tech text-amber-200 tracking-wider transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+                    >
+                      <span>{isExpanded ? '收起详情' : '查看工程拆解'}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-amber-300 transition-transform duration-300 ${
+                          isExpanded ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* 可展开工程蓝图三段拆解抽屉 */}
+                  {isExpanded && (
+                    <div
+                      id={`blueprint-${proj.id}`}
+                      className="obs-drawer-enter mt-5 pt-5 border-t border-amber-300/16"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tech tracking-[0.2em] text-amber-300/80 mb-3.5">
+                        <span>✦ ENGINEERING BLUEPRINT BREAKDOWN</span>
+                        <span className="text-slate-500 whitespace-nowrap">{proj.id} · 03 SPECS</span>
+                      </div>
+
+                      <div className="grid md:grid-cols-3 gap-3.5">
+                        {proj.blueprint.map((item) => (
+                          <div
+                            key={item.index}
+                            className="relative rounded-2xl bg-[#08060e]/82 border border-amber-300/15 p-4 pl-4.5 overflow-hidden"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-0 top-3 bottom-3 w-[2px] rounded-full bg-gradient-to-b from-amber-300/75 via-amber-400/35 to-transparent"
+                            />
+                            <div className="flex items-center gap-2 text-[10px] font-mono-tech tracking-[0.16em] text-amber-300/90 mb-1.5">
+                              <span>{item.index}</span>
+                              <span className="text-amber-300/35">/</span>
+                              <span>{item.label}</span>
+                            </div>
+                            <div className="text-[13px] font-medium text-white mb-1.5">
+                              {item.title}
+                            </div>
+                            <p className="obs-text-balance text-xs text-slate-300/85 leading-[1.78] font-light">
+                              {item.detail}
+                            </p>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Layers className="w-3.5 h-3.5 text-amber-300/65 mr-0.5 shrink-0" />
-                  {proj.stack.map((t) => (
-                    <span
-                      key={t}
-                      className="text-[11px] sm:text-xs font-mono-tech px-3 py-1 rounded-full bg-[#090711]/80 border border-amber-300/22 text-amber-100/90 whitespace-nowrap"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </article>
-            ))}
+                  )}
+                </article>
+              );
+            })}
           </div>
         </section>
 

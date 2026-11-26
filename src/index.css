@@ -23,7 +23,7 @@
     color: #f1f5f9;
     font-family: 'Plus Jakarta Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
     overflow-x: hidden;
-    overflow-y: auto !important;
+    overflow-y: auto;
     overscroll-behavior-y: none;
     height: auto;
     min-height: 100%;
@@ -104,11 +104,11 @@
 }
 
 .obs-card:hover {
-  border-color: rgba(216, 180, 254, 0.36);
+  border-color: rgba(216, 180, 254, 0.38);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 20px 42px -18px rgba(2, 1, 10, 0.9),
-    0 0 0 1px rgba(192, 132, 252, 0.09);
+    inset 0 1px 0 rgba(233, 213, 255, 0.2),
+    0 20px 44px -18px rgba(2, 1, 10, 0.92),
+    0 0 0 1px rgba(192, 132, 252, 0.1);
 }
 
 .obs-card-active {
@@ -116,7 +116,7 @@
   background: linear-gradient(155deg, rgba(139, 92, 246, 0.2) 0%, rgba(22, 15, 44, 0.84) 100%);
   border: 1px solid rgba(216, 180, 254, 0.48);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
     0 16px 36px -16px rgba(10, 4, 28, 0.88),
     0 0 24px -8px rgba(168, 85, 247, 0.28);
   transition:
@@ -139,11 +139,11 @@
 }
 
 .obs-card-gold:hover {
-  border-color: rgba(252, 211, 77, 0.4);
+  border-color: rgba(252, 211, 77, 0.42);
   box-shadow:
-    inset 0 1px 0 rgba(254, 243, 199, 0.13),
-    0 22px 44px -18px rgba(2, 1, 8, 0.92),
-    0 0 0 1px rgba(252, 211, 77, 0.09);
+    inset 0 1px 0 rgba(254, 243, 199, 0.2),
+    0 22px 46px -18px rgba(2, 1, 8, 0.92),
+    0 0 0 1px rgba(252, 211, 77, 0.1);
 }
 
 /* Subtle diagonal optical sheen overlay for interactive cards */
@@ -253,6 +253,17 @@
   }
 }
 
+@keyframes drawerEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes holoSwitchIn {
   0% {
     opacity: 0.2;
@@ -263,6 +274,30 @@
     opacity: 1;
     transform: scale(1) translateY(0);
     filter: brightness(1) blur(0);
+  }
+}
+
+@keyframes radarPulse {
+  0% {
+    transform: scale(0.76);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+@keyframes radioSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
   }
 }
 
@@ -388,8 +423,26 @@
   animation: modalEnter 280ms var(--ease-spring) both;
 }
 
+.obs-drawer-enter {
+  animation: drawerEnter 280ms var(--ease-observatory) both;
+}
+
 .obs-holo-switch {
   animation: holoSwitchIn 360ms var(--ease-observatory) both;
+}
+
+.obs-radar-pulse {
+  transform-origin: center;
+  animation: radarPulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.obs-radio-sweep {
+  animation: radioSweep 4.8s linear infinite;
+}
+
+.obs-radio-sweep-paused {
+  animation-play-state: paused;
+  opacity: 0.35;
 }
 
 .holo-pop-right {
@@ -467,7 +520,9 @@
   .holo-shadow-pulse,
   .holo-spin-cw,
   .holo-spin-ccw,
-  .obs-eq-bar {
+  .obs-eq-bar,
+  .obs-radar-pulse,
+  .obs-radio-sweep {
     animation: none;
   }
 
@@ -477,6 +532,7 @@
   .animate-reveal-4,
   .obs-hud-enter,
   .obs-modal-enter,
+  .obs-drawer-enter,
   .obs-holo-switch,
   .holo-pop-right,
   .holo-pop-left {

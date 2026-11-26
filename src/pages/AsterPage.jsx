@@ -79,7 +79,7 @@ const PLAYLIST = [
     tag: '重力系摇滚',
     bpm: '178 BPM',
     freq: '104.7 MHz',
-    mood: '高能疾走 · 深夜敲代码加速曲',
+    commentary: '“鼓点一炸开就把重构代码的倦意全震散了喵，副歌就像近星点引力弹弓！”',
   },
   {
     title: 'The Middle / Sweetness',
@@ -87,7 +87,7 @@ const PLAYLIST = [
     tag: 'Emo-Pop 经典',
     bpm: '162 BPM',
     freq: '98.3 MHz',
-    mood: '热血清爽 · 攻克 Bug 回血专用',
+    commentary: '“遇上死活复现不了的幽灵 Bug？戴上耳机放这首，三分钟满血回城！”',
   },
   {
     title: '夏日漱石 (Summer Cozy Rock)',
@@ -95,7 +95,7 @@ const PLAYLIST = [
     tag: '日落英伦浪漫',
     bpm: '116 BPM',
     freq: '91.6 MHz',
-    mood: '微醺星雾 · 窗外雨夜慢节奏',
+    commentary: '“适合比勒费尔德窗外落雨的黄昏，配热美式与慢悠悠调 Shader 的微醺时刻～”',
   },
   {
     title: '电动少女 / 游戏继续',
@@ -103,7 +103,7 @@ const PLAYLIST = [
     tag: 'Midwest Emo',
     bpm: '140 BPM',
     freq: '101.2 MHz',
-    mood: '清脆吉他 · 凌晨两点灵感共鸣',
+    commentary: '“清脆双吉他一响起来，整个观测台就像凌晨两点亮着微光的游戏厅喵♡”',
   },
 ];
 
@@ -148,18 +148,31 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
 
   useEffect(() => {
     if (readingIndex === null) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         setReadingIndex(null);
       } else if (e.key === 'ArrowLeft') {
-        setReadingIndex((idx) => (idx === null ? null : (idx - 1 + ASTER_ARTICLES.length) % ASTER_ARTICLES.length));
+        setReadingIndex((idx) =>
+          idx === null ? null : (idx - 1 + ASTER_ARTICLES.length) % ASTER_ARTICLES.length,
+        );
       } else if (e.key === 'ArrowRight') {
         setReadingIndex((idx) => (idx === null ? null : (idx + 1) % ASTER_ARTICLES.length));
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [readingIndex]);
+
+  const stepTrack = (delta) => {
+    setActiveTrack((idx) => (idx + delta + PLAYLIST.length) % PLAYLIST.length);
+    setIsPlaying(true);
+  };
 
   return (
     <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#05040d] text-slate-100 relative selection:bg-purple-500/30">
@@ -237,7 +250,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                 “哼哼♡，欢迎来到本小姐的独立主星域！这里可不是刚才外面那个小弹窗能装得下的——不管是本小姐的衣装立绘图鉴、深夜碎碎念长文，还是陪你写代码时的摇滚电台，全都摆在这里啦！”
               </p>
 
-              {/* 角色设定属性 2x2 精密观测卡（移动端与桌面端均紧凑对称，零断字） */}
+              {/* 角色设定属性 2x2 精密观测卡 */}
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 {PROFILE_SPECS.map((spec) => (
                   <div
@@ -260,8 +273,8 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               </div>
             </div>
 
-            {/* 衣装/CG 图鉴切换列表 */}
-            <div className="space-y-3.5">
+            {/* 衣装/CG 图鉴切换列表（移动端单行紧凑触控条，桌面端三列藏品卡） */}
+            <div className="space-y-3">
               <div className="flex items-center justify-between gap-3 text-[11px] sm:text-xs font-mono-tech text-purple-200/80">
                 <span className="flex items-center gap-1.5 min-w-0">
                   <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
@@ -275,7 +288,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                 {CHARACTER_GALLERY.map((item, idx) => {
                   const active = selectedArt === idx;
                   return (
@@ -287,11 +300,11 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                         setSelectedArt(idx);
                         setFormSelectSeq((n) => n + 1);
                       }}
-                      className={`obs-sheen p-3.5 rounded-2xl text-left cursor-pointer flex flex-col gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
+                      className={`obs-sheen p-2.5 sm:p-3.5 rounded-2xl text-left cursor-pointer flex flex-row sm:flex-col items-center sm:items-stretch gap-3 sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
                         active ? 'obs-card-active' : 'obs-card'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 shrink-0 sm:shrink">
                         {item.src ? (
                           <img
                             src={item.src}
@@ -307,7 +320,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                             </span>
                           </div>
                         )}
-                        <div className="min-w-0 flex-1">
+                        <div className="hidden sm:block min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[10px] font-mono-tech tracking-[0.14em] text-amber-300 whitespace-nowrap">
                               {item.code ?? `FORM ${String(idx + 1).padStart(2, '0')}`}
@@ -325,8 +338,24 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                         </div>
                       </div>
 
-                      <div className="text-xs font-medium text-white leading-snug">
-                        {item.name}
+                      <div className="min-w-0 flex-1 sm:flex-none">
+                        <div className="flex sm:hidden items-center justify-between gap-2 mb-0.5">
+                          <span className="text-[10px] font-mono-tech tracking-[0.14em] text-amber-300 whitespace-nowrap">
+                            {item.code ?? `FORM ${String(idx + 1).padStart(2, '0')}`}
+                          </span>
+                          <span className="flex items-center gap-1.5 text-[10px] text-slate-400 whitespace-nowrap">
+                            <span>{item.aspect}</span>
+                            {active && (
+                              <span
+                                aria-hidden="true"
+                                className="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)] shrink-0"
+                              />
+                            )}
+                          </span>
+                        </div>
+                        <div className="text-xs font-medium text-white leading-snug whitespace-nowrap sm:whitespace-normal">
+                          {item.name}
+                        </div>
                       </div>
                     </button>
                   );
@@ -354,7 +383,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
           </div>
         </section>
 
-        {/* ================= 第二部分：星际碎碎念与观测手记专栏（支持点击打开沉浸阅读模态） ================= */}
+        {/* ================= 第二部分：星际碎碎念与观测手记专栏 ================= */}
         <section className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-purple-300/15 pb-4">
             <div className="flex items-center gap-2.5">
@@ -376,7 +405,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               >
                 <div
                   aria-hidden="true"
-                  className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-purple-300/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-purple-300/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                 />
                 <div>
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-purple-200 mb-3.5">
@@ -414,7 +443,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
           </div>
         </section>
 
-        {/* ================= 第三部分：深夜星穹共鸣电台（Live Console + 4-Bar EQ + Play/Pause） ================= */}
+        {/* ================= 第三部分：深夜星穹共鸣电台（Prev/Next + 扫光进度 + Aster 评语） ================= */}
         <section className="space-y-5 sm:space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-purple-300/15 pb-4">
             <div className="flex items-center gap-2.5">
@@ -431,58 +460,102 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
             </span>
           </div>
 
-          {/* Now Resonating 控制台横条 */}
-          <div className="obs-panel rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 relative overflow-hidden">
+          {/* Now Resonating 升级控制台 */}
+          <div className="obs-panel rounded-2xl relative overflow-hidden">
             <div
               aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-purple-400/45 via-amber-300/45 to-transparent"
+              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-purple-400/50 via-amber-300/45 to-transparent"
             />
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-300/30 flex items-center justify-center shrink-0">
-                <EqualizerBars active paused={!isPlaying} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[10px] font-mono-tech tracking-[0.18em]">
-                  <span className={isPlaying ? 'text-amber-300' : 'text-slate-400'}>
-                    {isPlaying ? 'NOW RESONATING' : 'STANDBY PAUSED'}
+
+            <div className="px-4 py-4 sm:px-6 sm:py-4.5 flex flex-col gap-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-300/30 flex items-center justify-center shrink-0">
+                    <EqualizerBars active paused={!isPlaying} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-[10px] font-mono-tech tracking-[0.18em]">
+                      <span className={isPlaying ? 'text-amber-300' : 'text-slate-400'}>
+                        {isPlaying ? 'NOW RESONATING' : 'STANDBY PAUSED'}
+                      </span>
+                      <span className="text-slate-600">·</span>
+                      <span className="text-purple-200/85 whitespace-nowrap">{currentTrack.freq}</span>
+                      <span className="hidden sm:inline text-slate-600">·</span>
+                      <span className="hidden sm:inline text-slate-400 whitespace-nowrap">
+                        {currentTrack.bpm}
+                      </span>
+                    </div>
+                    <div className="text-sm sm:text-[15px] font-medium text-white truncate mt-0.5">
+                      {currentTrack.title}
+                      <span className="text-slate-400 font-normal"> — {currentTrack.artist}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 曲目切换 + Play/Pause 控制组 */}
+                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-white/8">
+                  <span className="sm:hidden px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[10.5px] font-mono-tech text-purple-200 whitespace-nowrap">
+                    {currentTrack.bpm}
                   </span>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-purple-200/85 whitespace-nowrap">{currentTrack.freq}</span>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => stepTrack(-1)}
+                      aria-label="上一首曲目"
+                      className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-purple-500/20 border border-purple-300/25 hover:border-purple-300/50 flex items-center justify-center text-purple-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-pressed={isPlaying}
+                      aria-label={isPlaying ? '暂停电台动效' : '恢复电台动效'}
+                      onClick={() => setIsPlaying((p) => !p)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/32 border border-purple-300/40 text-xs font-mono-tech text-white tracking-wider transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+                    >
+                      {isPlaying ? (
+                        <>
+                          <Pause className="w-3.5 h-3.5 text-amber-300" />
+                          <span>PAUSE</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3.5 h-3.5 text-amber-300" />
+                          <span>RESUME</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => stepTrack(1)}
+                      aria-label="下一首曲目"
+                      className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-purple-500/20 border border-purple-300/25 hover:border-purple-300/50 flex items-center justify-center text-purple-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-                <div className="text-sm sm:text-[15px] font-medium text-white truncate mt-0.5">
-                  {currentTrack.title}
-                  <span className="text-slate-400 font-normal"> — {currentTrack.artist}</span>
-                </div>
+              </div>
+
+              {/* Aster 专属选曲评语条 */}
+              <div className="flex items-start sm:items-center gap-2 pt-2.5 border-t border-white/[0.06] text-xs text-purple-100/82 leading-relaxed font-light">
+                <span className="font-mono-tech text-[10px] tracking-[0.16em] text-amber-300/90 whitespace-nowrap shrink-0 mt-0.5 sm:mt-0">
+                  ASTER NOTE ·
+                </span>
+                <span className="obs-text-balance">{currentTrack.commentary}</span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/8">
-              <div className="text-[11px] font-mono-tech text-slate-400 flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-purple-200 whitespace-nowrap">
-                  {currentTrack.bpm}
-                </span>
-                <span className="hidden lg:inline text-slate-400/90">{currentTrack.mood}</span>
-              </div>
-
-              <button
-                type="button"
-                aria-pressed={isPlaying}
-                aria-label={isPlaying ? '暂停电台动效' : '恢复电台动效'}
-                onClick={() => setIsPlaying((p) => !p)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/30 border border-purple-300/40 text-xs font-mono-tech text-white tracking-wider transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
-              >
-                {isPlaying ? (
-                  <>
-                    <Pause className="w-3.5 h-3.5 text-amber-300" />
-                    <span>PAUSE</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-3.5 h-3.5 text-amber-300" />
-                    <span>RESUME</span>
-                  </>
-                )}
-              </button>
+            {/* 底部流光共振进度轨 */}
+            <div aria-hidden="true" className="relative h-[2px] w-full bg-white/[0.05] overflow-hidden">
+              <div
+                className={`obs-radio-sweep h-full w-1/3 bg-gradient-to-r from-transparent via-amber-300/85 to-purple-400/85 ${
+                  !isPlaying ? 'obs-radio-sweep-paused' : ''
+                }`}
+              />
             </div>
           </div>
 

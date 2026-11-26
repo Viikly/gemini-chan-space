@@ -279,16 +279,21 @@ export default function GeminiHoloCard({
                       />
                       <span className="absolute bottom-24 left-8 w-1.5 h-1.5 rounded-full bg-purple-300/50" />
 
-                      {/* 同心全息纹章 + 发光四角星 */}
+                      {/* 同心全息纹章 + 雷达星盘脉冲 + 发光四角星 */}
                       <div className="relative w-24 h-24 flex items-center justify-center mb-3">
-                        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full opacity-65">
+                        <span
+                          aria-hidden="true"
+                          className="obs-radar-pulse absolute inset-1 rounded-full border"
+                          style={{ borderColor: `${accentHex}70` }}
+                        />
+                        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full opacity-70">
                           <circle
                             cx="50"
                             cy="50"
                             r="45"
                             fill="none"
                             stroke={accentHex}
-                            strokeOpacity="0.55"
+                            strokeOpacity="0.58"
                             strokeWidth="0.9"
                             strokeDasharray="3 3"
                           />
@@ -298,14 +303,14 @@ export default function GeminiHoloCard({
                             r="33"
                             fill="none"
                             stroke={secondaryHex}
-                            strokeOpacity="0.5"
+                            strokeOpacity="0.52"
                             strokeWidth="0.8"
                           />
-                          <line x1="50" y1="2" x2="50" y2="10" stroke="#fcd34d" strokeOpacity="0.65" strokeWidth="0.9" />
-                          <line x1="50" y1="90" x2="50" y2="98" stroke="#c084fc" strokeOpacity="0.65" strokeWidth="0.9" />
-                          <line x1="2" y1="50" x2="10" y2="50" stroke="#f472b6" strokeOpacity="0.6" strokeWidth="0.9" />
-                          <line x1="90" y1="50" x2="98" y2="50" stroke="#fcd34d" strokeOpacity="0.6" strokeWidth="0.9" />
-                          <circle cx="50" cy="50" r="18" fill={accentHex} fillOpacity="0.12" />
+                          <line x1="50" y1="2" x2="50" y2="10" stroke="#fcd34d" strokeOpacity="0.68" strokeWidth="0.9" />
+                          <line x1="50" y1="90" x2="50" y2="98" stroke="#c084fc" strokeOpacity="0.68" strokeWidth="0.9" />
+                          <line x1="2" y1="50" x2="10" y2="50" stroke="#f472b6" strokeOpacity="0.62" strokeWidth="0.9" />
+                          <line x1="90" y1="50" x2="98" y2="50" stroke="#fcd34d" strokeOpacity="0.62" strokeWidth="0.9" />
+                          <circle cx="50" cy="50" r="18" fill={accentHex} fillOpacity="0.14" />
                         </svg>
                         <FourPointStar className="relative w-8 h-8 text-amber-300 drop-shadow-[0_0_12px_rgba(252,211,77,0.75)]" />
                       </div>
