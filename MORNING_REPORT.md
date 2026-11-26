@@ -95,10 +95,23 @@
 
 ## Round 4 — Signature Craft, Mobile Live Telemetry & Deep Cohesion
 
-- **Core Evolutions**: *In progress (`@engineer` + `@visual`)*
-- **QA Critiques & Fixes**: *Pending*
-- **Commits**: *Pending*
-- **Verification**: *Pending*
+- **Commits**:
+  - `dba3884` — `feat(core): add mobile live Keplerian telemetry strip, WebGL context-loss fallback, dynamic titles, and affection shimmer`
+  - `0f99d36` — `feat(visual): add LandingHero eyepiece reticle, Chronicle read-state, metallic filigree, and Viikly milestone timeline`
+- **Core Evolutions**:
+  - **Engineering (`@engineer`)**:
+    - Added zero-rerender mobile single-line Keplerian readout (`ν · v/v₀` + `PERIASTRON` pulse) in `/` Barycenter free view (`StarfieldCanvas.jsx` + `App.jsx`).
+    - Upgraded dynamic per-route `document.title` (`aster.viikly.com · 双子星轨总枢纽`, `Aster · 星空猫娘的灵感观测台`, `Viikly · 极客造物局与工程实验室`), `index.html` title alignment, and clean route-transition focus reset.
+    - Hardened `GeminiModelStage.jsx` with 3s GPU `webglcontextlost` auto-fallback to 2.5D and immediate `webglcontextrestored` render.
+    - Enhanced `InteractiveGeminiStage.jsx` `90%+ ✦ 共鸣` & `100% MAX` affection milestone shimmer badges with `aria-live="polite"`.
+  - **Visual & Interactive (`@visual`)**:
+    - Added bespoke observatory eyepiece SVG reticle watermark + `.obs-egg-swap` cross-glide transition in `LandingHero.jsx`.
+    - Added Chronicle session read-state (`已阅 ✓`, `N / 3 READ` counter, `再次阅读`, desktop `← / → 切换` modal hint) in `AsterPage.jsx`.
+    - Upgraded `GeminiHoloCard.jsx` `CornerFiligree` to reflect active form metallic accents & smooth radial mood aura transitions.
+    - Added interactive 3-node Engineering Milestone Timeline strip + `全部展开 / 全部收起` power-reader toggle in `ViiklyPage.jsx`.
+- **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (734ms, 0 errors).
+- **QA Critiques & Fixes**: *Awaiting `@qa` Round 4 multi-viewport verification (`1440x900`, `1920x1080`, `390x844`).*
+- **Verification**: *In QA*
 
 ---
 
