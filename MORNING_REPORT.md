@@ -119,10 +119,21 @@
 
 ## Round 5 — Final Luxury Craft & Optical Perfection Pass
 
-- **Core Evolutions**: *In progress (`@engineer` + `@visual`)*
-- **QA Critiques & Fixes**: *Pending*
-- **Commits**: *Pending*
-- **Verification**: *Pending*
+- **Commits**:
+  - `4803d8a` — `polish(core): center mobile live telemetry pill, keep 390px stage header single-row at 90%/100%, and align production meta`
+  - `d5b23b3` — `polish(visual): align mobile Viikly expand-all header, prevent FORM 03 compound split, and unify tactile focus states`
+- **Core Evolutions**:
+  - **Engineering (`@engineer`)**:
+    - Collapsed inactive `PERIASTRON` badge with `hidden data-[active=true]:inline-flex` inside a centered obsidian telemetry pill so mobile `/` Barycenter live telemetry (`ν · v/v₀`) sits dead-center above `重返沉睡星壳`.
+    - Tightened `<sm` padding/sizing on `InteractiveGeminiStage.jsx` top bar (`flex-nowrap`) so mode toggle + `90%+ ✦ 共鸣` / `100% MAX` affection milestone badge stay razor-crisp on 1 single row at `390px`.
+    - Aligned `index.html` `theme-color` (`#05040d` matching `--obs-void`), OG/Twitter titles & observatory descriptions.
+  - **Visual & Optical (`@visual`)**:
+    - Paired right-aligned `全部展开 / 全部收起` cleanly with `SELECTED WORKS` header on `<md` mobile in `ViiklyPage.jsx` (eliminating lone wrapped pill below filter bar).
+    - Tightened `FORM 02` & `FORM 03` descriptions in `characterForms.js` to uniform single-line desktop cadence (zero `开\n普勒` compound splits or form-switch height jumps).
+    - Unified `focus-visible` rings & damped `active:scale-[0.98]` tactile states across `/aster` & `/viikly` footers and modal controls.
+- **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (753ms, 0 errors).
+- **QA Critiques & Fixes**: *Awaiting `@qa` Final Round 5 Full-Spectrum Audit (`1440x900`, `1920x1080`, `390x844`).*
+- **Verification**: *In Final QA*
 
 ---
 
