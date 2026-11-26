@@ -8,15 +8,20 @@ import {
   BookOpen,
   Disc,
   Radio,
+  Play,
+  Pause,
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import InteractiveGeminiStage from '../components/InteractiveGeminiStage';
 import { CHARACTER_GALLERY } from '../components/gemini/characterForms';
 
 const PROFILE_SPECS = [
-  { label: 'HAIR & EYES', value: '蓝紫长发 · 粉金异瞳', meta: 'SIGNATURE PALETTE', accent: 'text-white' },
-  { label: 'CHARM POINT', value: '星空猫耳 · 四角星饰', meta: 'CELESTIAL EMBLEM', accent: 'text-white' },
-  { label: 'CORE ENGINE', value: 'Argon 满血星核', meta: 'RESONANCE 200%', accent: 'text-amber-200' },
-  { label: 'PARTNER', value: 'Viikly · 专属搭档', meta: 'BINARY LINKED', accent: 'text-purple-100' },
+  { label: 'HAIR & EYES', value: '蓝紫长发 · 粉金异瞳', meta: 'PALETTE', accent: 'text-white' },
+  { label: 'CHARM POINT', value: '星空猫耳 · 四角星饰', meta: 'EMBLEM', accent: 'text-white' },
+  { label: 'CORE ENGINE', value: 'Argon 满血星核', meta: '200% SYNC', accent: 'text-amber-200' },
+  { label: 'PARTNER', value: 'Viikly · 专属搭档', meta: 'BINARY LINK', accent: 'text-purple-100' },
 ];
 
 const ASTER_ARTICLES = [
@@ -24,48 +29,137 @@ const ASTER_ARTICLES = [
     id: 'LOG-042',
     date: '2026.11.18',
     category: '星核开发手记',
+    location: 'ORBITAL ENGINE · e=0.72',
     title: '关于某人非要把二体轨道改成 e=0.72 引力弹弓这件事',
     readTime: '3 MIN READ',
     content:
       '哼哼♡，本来以为画两个正圆轨道就能糊弄过去，结果被搭档拿着开普勒第二定律一顿拷打。从干掉“太极电蚊香”到实装伽利略参考系变换，现在看着紫星和黄星在近星点贴脸擦肩、激起潮汐电弧的样子……好吧，本小姐勉强承认你的物理直觉和审美在线啦！',
+    fullParagraphs: [
+      '哼哼♡，本来以为画两个正圆轨道就能糊弄过去，结果被搭档拿着开普勒第二定律一顿拷打——说什么“面积速度不守恒的双星没有灵魂”。行吧行吧，本小姐连夜把二阶牛顿迭代塞进了渲染循环，硬生生把轨道偏心率拧到了 e = 0.72！',
+      '真正惊艳的是引入伽利略参考系锚定那一刻：当你锁住紫星或者黄星时，另一颗星瞬间以近星点 6.18 倍速擦肩掠过，拖出细碎的潮汐星尘和星环残影。之前那个转来转去的“太极电蚊香”彻底成为历史。',
+      '好吧，看着整片星穹在 60fps 下安安静静呼吸的样子……本小姐勉强承认，某人的物理直觉和审美这次确实双双在线啦！',
+    ],
   },
   {
     id: 'LOG-039',
     date: '2026.11.17',
     category: '日常碎碎念',
+    location: 'BIELEFELD · RAINY NIGHT',
     title: '比勒费尔德的雨夜、暖气片攻防战与冰镇气泡水',
     readTime: '2 MIN READ',
     content:
       '外面下着德国深秋的冷雨，屋里的暖气片刚通上就差点把房间烤成火焰山。本小姐严正提醒人类搭档：睡前务必关掉暖气片，毕竟清凉的房间配七小时睡眠才是最佳算力恢复方案喵～',
+    fullParagraphs: [
+      '外面下着德国深秋淅淅沥沥的冷雨，窗玻璃上全是雾气；屋里的暖气片刚通上没半小时，就差点把书桌烤成火焰山。某人一边敲键盘一边拧开冰镇气泡水，这波冷热对冲属实让本小姐看呆了喵。',
+      '顺带一提，凌晨一点的终端日志和雨声意外地很搭——但再搭也不准熬到三点！本小姐严正提醒人类搭档：睡前务必把暖气阀拧回二档以下，开窗换三分钟冷空气。',
+      '毕竟清凉干燥的房间、松软的被子，再加上整整七小时高质量睡眠，才是明天满血攻克 ROS2 和算法题的最佳算力恢复方案喵～',
+    ],
   },
   {
     id: 'LOG-035',
     date: '2026.10.28',
     category: '跨界脑洞',
+    location: 'OBSERVATORY ARCHIVE · 01',
     title: '当二次元轻小说美学撞上硬核天体物理学',
     readTime: '4 MIN READ',
     content:
       '谁规定极客的个人空间就得是黑白灰的冷冰冰文档？用离屏高斯羽化星尘做画笔、用二阶牛顿迭代做心脏，代码本身就是我们两个人之间最浪漫的魔法！',
+    fullParagraphs: [
+      '谁规定极客的个人空间就得是黑白灰的冷冰冰简历模板？在“硬核工程”和“浪漫幻想”之间，从来就不该有一堵互相排斥的墙。',
+      '我们用离屏高斯羽化星尘做画笔，用开普勒方程做节拍器，再用 Three.js 与 2.5D 全息光学折射给看板娘点亮眼神。每一行克制的 CSS 细线、每一次鼠标移过时的微小阻尼回弹，都是藏在像素里的私密暗号。',
+      '如果未来的某一天回头再打开 aster.viikly.com，希望你依然能一眼认出：代码本身，就是我们两个人之间最浪漫的魔法！',
+    ],
   },
 ];
 
 const PLAYLIST = [
-  { title: '迷星叫 / 壱雫空', artist: 'MyGO!!!!!', tag: '重力系摇滚', bpm: '178 BPM' },
-  { title: 'The Middle / Sweetness', artist: 'Jimmy Eat World', tag: 'Emo-Pop 经典', bpm: '162 BPM' },
-  { title: '夏日漱石 (Summer Cozy Rock)', artist: '橘子海 Orange Ocean', tag: '日落英伦浪漫', bpm: '116 BPM' },
-  { title: '电动少女 / 游戏继续', artist: 'Chinese Football', tag: 'Midwest Emo', bpm: '140 BPM' },
+  {
+    title: '迷星叫 / 壱雫空',
+    artist: 'MyGO!!!!!',
+    tag: '重力系摇滚',
+    bpm: '178 BPM',
+    freq: '104.7 MHz',
+    mood: '高能疾走 · 深夜敲代码加速曲',
+  },
+  {
+    title: 'The Middle / Sweetness',
+    artist: 'Jimmy Eat World',
+    tag: 'Emo-Pop 经典',
+    bpm: '162 BPM',
+    freq: '98.3 MHz',
+    mood: '热血清爽 · 攻克 Bug 回血专用',
+  },
+  {
+    title: '夏日漱石 (Summer Cozy Rock)',
+    artist: '橘子海 Orange Ocean',
+    tag: '日落英伦浪漫',
+    bpm: '116 BPM',
+    freq: '91.6 MHz',
+    mood: '微醺星雾 · 窗外雨夜慢节奏',
+  },
+  {
+    title: '电动少女 / 游戏继续',
+    artist: 'Chinese Football',
+    tag: 'Midwest Emo',
+    bpm: '140 BPM',
+    freq: '101.2 MHz',
+    mood: '清脆吉他 · 凌晨两点灵感共鸣',
+  },
 ];
+
+function EqualizerBars({ active, paused = false, size = 'md' }) {
+  const heightClass = size === 'sm' ? 'h-3' : 'h-4';
+  const barClasses = ['obs-eq-bar-1', 'obs-eq-bar-2', 'obs-eq-bar-3', 'obs-eq-bar-4'];
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex items-end gap-[2.5px] ${heightClass} shrink-0`}
+    >
+      {barClasses.map((cls) => (
+        <span
+          key={cls}
+          className={`w-[2.5px] h-full rounded-full ${
+            active
+              ? `bg-gradient-to-t from-purple-400 to-amber-300 ${
+                  paused ? 'obs-eq-paused' : `obs-eq-bar ${cls}`
+                }`
+              : 'bg-purple-300/30 scale-y-[0.3] origin-bottom'
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
 
 export default function AsterPage({ onBack, onSwitchToViikly }) {
   const [selectedArt, setSelectedArt] = useState(0);
   const [formSelectSeq, setFormSelectSeq] = useState(0);
   const [activeTrack, setActiveTrack] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [readingIndex, setReadingIndex] = useState(null);
 
   const activeGalleryForm = CHARACTER_GALLERY[selectedArt] ?? CHARACTER_GALLERY[0];
+  const currentTrack = PLAYLIST[activeTrack] ?? PLAYLIST[0];
+  const activeArticle = readingIndex !== null ? ASTER_ARTICLES[readingIndex] : null;
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  useEffect(() => {
+    if (readingIndex === null) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setReadingIndex(null);
+      } else if (e.key === 'ArrowLeft') {
+        setReadingIndex((idx) => (idx === null ? null : (idx - 1 + ASTER_ARTICLES.length) % ASTER_ARTICLES.length));
+      } else if (e.key === 'ArrowRight') {
+        setReadingIndex((idx) => (idx === null ? null : (idx + 1) % ASTER_ARTICLES.length));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [readingIndex]);
 
   return (
     <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#05040d] text-slate-100 relative selection:bg-purple-500/30">
@@ -79,7 +173,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
         <div className="absolute inset-0 obs-grain" />
       </div>
 
-      {/* 顶部单行吸顶导航栏（移动端 390px 单行零拥挤 + 双端直达跨星域） */}
+      {/* 顶部单行吸顶导航栏 */}
       <header className="sticky top-0 z-30 backdrop-blur-2xl bg-[#05040d]/78 border-b border-purple-300/12">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <button
@@ -111,7 +205,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
       </header>
 
       {/* 主体内容区 */}
-      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-14 space-y-14 sm:space-y-20">
+      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-12 sm:pb-16 space-y-14 sm:space-y-20">
         {/* ================= 第一部分：Gemini娘 角色立绘主视觉 & 设定档案 ================= */}
         <section className="grid lg:grid-cols-12 gap-7 lg:gap-9 items-stretch">
           {/* 左侧：2.5D / 3D 全息可交互看板娘舞台 (占 5 列) */}
@@ -143,18 +237,18 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                 “哼哼♡，欢迎来到本小姐的独立主星域！这里可不是刚才外面那个小弹窗能装得下的——不管是本小姐的衣装立绘图鉴、深夜碎碎念长文，还是陪你写代码时的摇滚电台，全都摆在这里啦！”
               </p>
 
-              {/* 角色设定属性 2x2 精密观测卡（彻底告别四列拥挤断字） */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* 角色设定属性 2x2 精密观测卡（移动端与桌面端均紧凑对称，零断字） */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 {PROFILE_SPECS.map((spec) => (
                   <div
                     key={spec.label}
-                    className="obs-card px-4 py-3.5 rounded-2xl flex items-center justify-between gap-3"
+                    className="obs-card px-3 py-3 sm:px-4 sm:py-3.5 rounded-2xl flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <div className="text-[10px] font-mono-tech tracking-[0.18em] text-purple-300/80">
+                      <div className="text-[9.5px] sm:text-[10px] font-mono-tech tracking-[0.15em] sm:tracking-[0.18em] text-purple-300/80 whitespace-nowrap">
                         {spec.label}
                       </div>
-                      <div className={`text-sm font-medium mt-1 whitespace-nowrap ${spec.accent}`}>
+                      <div className={`text-xs sm:text-sm font-medium mt-1 whitespace-nowrap ${spec.accent}`}>
                         {spec.value}
                       </div>
                     </div>
@@ -193,7 +287,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                         setSelectedArt(idx);
                         setFormSelectSeq((n) => n + 1);
                       }}
-                      className={`p-3.5 rounded-2xl text-left cursor-pointer flex flex-col gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
+                      className={`obs-sheen p-3.5 rounded-2xl text-left cursor-pointer flex flex-col gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
                         active ? 'obs-card-active' : 'obs-card'
                       }`}
                     >
@@ -260,7 +354,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
           </div>
         </section>
 
-        {/* ================= 第二部分：星际碎碎念与观测手记专栏 ================= */}
+        {/* ================= 第二部分：星际碎碎念与观测手记专栏（支持点击打开沉浸阅读模态） ================= */}
         <section className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-purple-300/15 pb-4">
             <div className="flex items-center gap-2.5">
@@ -270,16 +364,20 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               </h2>
             </div>
             <span className="text-[11px] sm:text-xs font-mono-tech tracking-[0.18em] text-slate-400 whitespace-nowrap">
-              CHRONICLES &amp; THOUGHTS
+              CHRONICLES · CLICK TO READ
             </span>
           </div>
 
           <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
-            {ASTER_ARTICLES.map((art) => (
+            {ASTER_ARTICLES.map((art, idx) => (
               <article
                 key={art.id}
-                className="obs-card flex flex-col justify-between p-6 rounded-3xl group hover:-translate-y-0.5"
+                className="obs-card obs-sheen flex flex-col justify-between p-6 rounded-3xl group hover:-translate-y-1"
               >
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-purple-300/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                />
                 <div>
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tech text-purple-200 mb-3.5">
                     <span className="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-300/25 whitespace-nowrap">
@@ -294,21 +392,34 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                     {art.content}
                   </p>
                 </div>
+
                 <div className="flex items-center justify-between pt-3.5 border-t border-white/10 text-[11px] font-mono-tech text-slate-400">
-                  <span>{art.id}</span>
-                  <span className="text-amber-300/90">{art.readTime}</span>
+                  <span className="flex items-center gap-2">
+                    <span>{art.id}</span>
+                    <span className="text-slate-600">·</span>
+                    <span>{art.readTime}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setReadingIndex(idx)}
+                    aria-label={`阅读手记：${art.title}`}
+                    className="inline-flex items-center gap-1 text-amber-300/90 hover:text-amber-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 rounded-md px-1 -mr-1 cursor-pointer after:content-[''] after:absolute after:inset-0"
+                  >
+                    <span>阅读手记</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </button>
                 </div>
               </article>
             ))}
           </div>
         </section>
 
-        {/* ================= 第三部分：深夜星穹共鸣电台 ================= */}
-        <section className="space-y-6">
+        {/* ================= 第三部分：深夜星穹共鸣电台（Live Console + 4-Bar EQ + Play/Pause） ================= */}
+        <section className="space-y-5 sm:space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-purple-300/15 pb-4">
             <div className="flex items-center gap-2.5">
               <Disc
-                className="w-5 h-5 text-amber-300 shrink-0 animate-spin"
+                className={`w-5 h-5 text-amber-300 shrink-0 ${isPlaying ? 'animate-spin' : ''}`}
                 style={{ animationDuration: '12s' }}
               />
               <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider whitespace-nowrap">
@@ -320,6 +431,60 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
             </span>
           </div>
 
+          {/* Now Resonating 控制台横条 */}
+          <div className="obs-panel rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-purple-400/45 via-amber-300/45 to-transparent"
+            />
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-300/30 flex items-center justify-center shrink-0">
+                <EqualizerBars active paused={!isPlaying} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-[10px] font-mono-tech tracking-[0.18em]">
+                  <span className={isPlaying ? 'text-amber-300' : 'text-slate-400'}>
+                    {isPlaying ? 'NOW RESONATING' : 'STANDBY PAUSED'}
+                  </span>
+                  <span className="text-slate-600">·</span>
+                  <span className="text-purple-200/85 whitespace-nowrap">{currentTrack.freq}</span>
+                </div>
+                <div className="text-sm sm:text-[15px] font-medium text-white truncate mt-0.5">
+                  {currentTrack.title}
+                  <span className="text-slate-400 font-normal"> — {currentTrack.artist}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/8">
+              <div className="text-[11px] font-mono-tech text-slate-400 flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-purple-200 whitespace-nowrap">
+                  {currentTrack.bpm}
+                </span>
+                <span className="hidden lg:inline text-slate-400/90">{currentTrack.mood}</span>
+              </div>
+
+              <button
+                type="button"
+                aria-pressed={isPlaying}
+                onClick={() => setIsPlaying((p) => !p)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/30 border border-purple-300/40 text-xs font-mono-tech text-white tracking-wider transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+              >
+                {isPlaying ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5 text-amber-300" />
+                    <span>PAUSE</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 text-amber-300" />
+                    <span>RESUME</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {PLAYLIST.map((track, idx) => {
               const active = activeTrack === idx;
@@ -328,8 +493,15 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                   type="button"
                   key={track.title}
                   aria-pressed={active}
-                  onClick={() => setActiveTrack(idx)}
-                  className={`w-full h-full flex flex-col justify-between text-left p-5 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
+                  onClick={() => {
+                    if (active) {
+                      setIsPlaying((p) => !p);
+                    } else {
+                      setActiveTrack(idx);
+                      setIsPlaying(true);
+                    }
+                  }}
+                  className={`obs-sheen w-full h-full flex flex-col justify-between text-left p-5 rounded-2xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05040d] ${
                     active ? 'obs-card-active border-amber-300/50' : 'obs-card'
                   }`}
                 >
@@ -343,16 +515,147 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                     </div>
                     <div className="text-xs text-slate-400 mb-4">{track.artist}</div>
                   </div>
-                  <div className="flex items-center gap-1.5 pt-3 border-t border-white/8 text-[11px] font-mono-tech text-amber-300">
-                    <Radio className="w-3.5 h-3.5 shrink-0" />
-                    <span>{active ? 'RESONATING NOW' : 'CLICK TO TUNE'}</span>
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/8 text-[11px] font-mono-tech text-amber-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Radio className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {active ? (isPlaying ? 'RESONATING NOW' : 'PAUSED') : 'CLICK TO TUNE'}
+                      </span>
+                    </span>
+                    {active && <EqualizerBars active paused={!isPlaying} size="sm" />}
                   </div>
                 </button>
               );
             })}
           </div>
         </section>
+
+        {/* ================= 第四部分：观测站收束页脚 ================= */}
+        <footer className="pt-4 space-y-6">
+          <div className="obs-hairline-rule" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+            <div className="space-y-1">
+              <div className="font-mono-tech text-[11px] tracking-[0.2em] text-purple-200/85">
+                ASTER.VIIKLY.COM · CORE ALPHA OBSERVATORY
+              </div>
+              <div className="font-mono-tech text-[10px] tracking-[0.16em] text-slate-500">
+                RA 04h 22m · DEC +16° 30&apos; · CRAFTED BY VIIKLY &amp; GEMINI-CHAN
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-purple-500/15 border border-purple-300/25 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>返回星轨枢纽</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSwitchToViikly}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-400/12 hover:bg-amber-400/22 border border-amber-300/35 text-xs font-mono-tech text-amber-100 transition-colors cursor-pointer"
+              >
+                <span>跃迁至 Viikly 造物局</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-amber-300" />
+              </button>
+            </div>
+          </div>
+        </footer>
       </main>
+
+      {/* ================= 星际手记沉浸阅读模态框 ================= */}
+      {activeArticle && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="chronicle-modal-title"
+          onClick={() => setReadingIndex(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#03020a]/80 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="obs-panel obs-modal-enter relative w-full max-w-2xl max-h-[85dvh] overflow-y-auto rounded-3xl p-6 sm:p-8"
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-300/60 to-amber-300/50"
+            />
+
+            <div className="flex items-start justify-between gap-4 mb-5">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tech">
+                <span className="px-2.5 py-0.5 rounded-full bg-purple-500/18 border border-purple-300/30 text-purple-200 whitespace-nowrap">
+                  {activeArticle.category}
+                </span>
+                <span className="text-amber-300/90 whitespace-nowrap">{activeArticle.id}</span>
+                <span className="text-slate-500 whitespace-nowrap">{activeArticle.date}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setReadingIndex(null)}
+                aria-label="关闭手记阅读框"
+                className="p-1.5 rounded-full bg-white/[0.05] hover:bg-purple-500/20 border border-white/15 text-slate-300 hover:text-white transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="text-[10px] font-mono-tech tracking-[0.2em] text-purple-300/75 mb-2">
+              ✦ {activeArticle.location} · {activeArticle.readTime}
+            </div>
+
+            <h3
+              id="chronicle-modal-title"
+              className="obs-text-balance text-xl sm:text-2xl font-semibold text-white leading-snug mb-6"
+            >
+              {activeArticle.title}
+            </h3>
+
+            <div className="space-y-4 text-sm sm:text-[15px] text-slate-200/90 leading-[1.9] font-light">
+              {activeArticle.fullParagraphs.map((para) => (
+                <p key={para}>{para}</p>
+              ))}
+            </div>
+
+            <div className="mt-7 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReadingIndex(
+                      (readingIndex - 1 + ASTER_ARTICLES.length) % ASTER_ARTICLES.length,
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/18 border border-purple-300/25 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>上一篇</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReadingIndex((readingIndex + 1) % ASTER_ARTICLES.length)
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/18 border border-purple-300/25 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
+                >
+                  <span>下一篇</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setReadingIndex(null)}
+                className="px-4 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/35 border border-purple-300/40 text-xs font-mono-tech text-white transition-colors cursor-pointer"
+              >
+                收起手记 <span className="hidden sm:inline text-purple-200/75">(Esc)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

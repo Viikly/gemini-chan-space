@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Terminal,
   ArrowLeft,
@@ -6,52 +6,92 @@ import {
   Cpu,
   CheckCircle2,
   Rocket,
+  MapPin,
+  Layers,
 } from 'lucide-react';
 
 const FOCUS_AREAS = [
-  { code: 'FOCUS 01', title: '具身智能 & ROS2', sub: 'HUMANOID & CONTROL' },
-  { code: 'FOCUS 02', title: 'C++ / Python / Java', sub: 'SYSTEMS & ALGORITHMS' },
-  { code: 'FOCUS 03', title: 'React & 物理可视化', sub: 'INTERACTIVE ENGINE' },
+  { code: 'FOCUS 01', title: '具身智能 & ROS2', sub: 'HUMANOID CONTROL' },
+  { code: 'FOCUS 02', title: 'C++ / Python / Java', sub: 'SYSTEMS & ALGO' },
+  { code: 'FOCUS 03', title: 'React & 物理可视化', sub: 'REALTIME ENGINE' },
   { code: 'LOCATION', title: 'Bielefeld, Germany', sub: 'BIUH & HSBI DUAL' },
+];
+
+const LAB_TELEMETRY = [
+  { label: 'COORDINATES', value: '52.03°N · 8.53°E' },
+  { label: 'ACADEMIC TRACK', value: 'BiUH & HSBI · CS / SE' },
+  { label: 'PRIMARY STACK', value: 'ROS2 · ISAAC · REACT' },
+  { label: 'ORBITAL LINK', value: 'CORE BETA ↔ ALPHA' },
+];
+
+const FILTER_TABS = [
+  { key: 'all', label: 'ALL ARCHIVES', short: 'ALL' },
+  { key: 'robotics', label: 'ROBOTICS & SIM', short: 'ROBOTICS' },
+  { key: 'web', label: 'GRAPHICS & WEB', short: 'WEB & SIM' },
 ];
 
 const PROJECTS = [
   {
     id: 'PROJ-01',
+    domain: 'robotics',
     title: '灵犀 X1 人形机器人硬件装调与强化学习闭环',
     role: 'Robotics Engineering Intern',
     period: '2025.12 — 2026.02',
     status: 'HARDWARE & SIM VERIFIED',
     highlight: '实体机器人本体组装 / 零点标定 / ROS2 通信 / 官方 RL 训练导出工作流',
     desc: '深入参与灵犀 X1 物理人形机器人从零组装、电源走线、上电联调到全身关节电机零点标定的完整硬件工程链路；配置 Ubuntu + NVIDIA Driver + Docker 基础环境，跑通官方强化学习策略训练与 Sim-to-Real 模型导出闭环。',
+    metrics: [
+      { k: 'TARGET', v: 'Humanoid X1 Full-Body' },
+      { k: 'PIPELINE', v: 'Isaac Lab → Sim-to-Real' },
+      { k: 'MIDDLEWARE', v: 'ROS2 Humble + Docker' },
+    ],
     stack: ['Ubuntu 22.04', 'ROS2 Humble', 'Isaac Sim', 'Isaac Lab', 'Docker', 'Zero-Calibration'],
   },
   {
     id: 'PROJ-02',
+    domain: 'robotics',
     title: 'NVIDIA Isaac Sim / Lab 具身智能仿真与手柄遥操作',
     role: 'Simulation & Control',
     period: '2026.01',
     status: 'LOW-LATENCY TELEOP',
     highlight: '高保真物理仿真场搭建 / 游戏手柄实时控制映射',
     desc: '基于 NVIDIA Isaac Sim 与 Isaac Lab 搭建机器人动力学仿真环境，编写外设手柄控制节点，在仿真环境中实现对机器人运动姿态与关节速度的实时指令接管与鲁棒性测试。',
+    metrics: [
+      { k: 'SIMULATOR', v: 'PhysX GPU Dynamics' },
+      { k: 'INPUT LOOP', v: 'Gamepad → Joint Vel' },
+      { k: 'FOCUS', v: 'Realtime Robustness' },
+    ],
     stack: ['Python', 'NVIDIA Isaac Lab', 'Gamepad Control', 'Reinforcement Learning'],
   },
   {
     id: 'PROJ-03',
+    domain: 'web',
     title: 'Aster & Viikly · 开普勒二体引力星穹多页站点',
     role: 'Creator & Full-Stack Developer',
     period: '2026.11',
     status: 'IN DEVELOPMENT',
     highlight: '牛顿迭代开普勒轨道 / 伽利略参考系变换 / 离屏高斯辉光引擎',
     desc: '纯手搓 HTML5 Canvas 2D 高性能天体物理与粒子渲染引擎，实装 e=0.72 高偏心率引力弹弓、拱线进动、动态参考系锚定切换以及三体引力散射，构建兼具物理严谨性与二次元美学的个人数字领地。',
-    stack: ['React 19', 'Canvas 2D', 'Tailwind CSS', 'Vite', 'Alibaba Cloud ECS'],
+    metrics: [
+      { k: 'ORBIT SOLVER', v: '2nd-Order Newton · e=0.72' },
+      { k: 'RENDERER', v: 'Canvas 2D + Three.js WebGL' },
+      { k: 'FRAME', v: 'Galilean Core Locking' },
+    ],
+    stack: ['React 19', 'Canvas 2D', 'Three.js', 'Tailwind CSS', 'Vite', 'Alibaba Cloud ECS'],
   },
 ];
 
 export default function ViiklyPage({ onBack, onSwitchToAster }) {
+  const [activeDomain, setActiveDomain] = useState('all');
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  const visibleProjects =
+    activeDomain === 'all'
+      ? PROJECTS
+      : PROJECTS.filter((proj) => proj.domain === activeDomain);
 
   return (
     <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#05040d] text-slate-100 relative selection:bg-amber-400/30">
@@ -64,7 +104,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
         <div className="absolute inset-0 obs-grain" />
       </div>
 
-      {/* 顶部单行吸顶导航栏（移动端 390px 单行零拥挤 + 直达 Aster） */}
+      {/* 顶部单行吸顶导航栏 */}
       <header className="sticky top-0 z-30 backdrop-blur-2xl bg-[#05040d]/80 border-b border-amber-300/14">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <button
@@ -95,46 +135,78 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
         </div>
       </header>
 
-      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-14 space-y-12 sm:space-y-16">
-        {/* 头部极客档案面板 */}
-        <section className="obs-panel-gold relative overflow-hidden p-6 sm:p-10 rounded-3xl">
+      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-12 sm:pb-16 space-y-12 sm:space-y-16">
+        {/* ================= 头部极客档案面板：桌面非对称两栏 + 精密遥测板 ================= */}
+        <section className="obs-panel-gold relative overflow-hidden p-5 sm:p-10 rounded-3xl">
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-amber-300/55 via-amber-200/25 to-transparent"
+            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-amber-300/60 via-amber-200/25 to-transparent"
           />
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/12 border border-amber-300/30 text-[10px] sm:text-xs text-amber-200 font-mono-tech tracking-[0.14em] sm:tracking-[0.18em] whitespace-nowrap mb-4">
-            <Rocket className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
-            <span className="sm:hidden">CORE BETA · VIIKLY LAB</span>
-            <span className="hidden sm:inline">CORE BETA · VIIKLY ENGINEERING ARCHIVE</span>
+          <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-start mb-7 sm:mb-8">
+            {/* 左栏：工程身份与宣言 */}
+            <div className="lg:col-span-8">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/12 border border-amber-300/30 text-[10px] sm:text-xs text-amber-200 font-mono-tech tracking-[0.14em] sm:tracking-[0.18em] whitespace-nowrap mb-4">
+                <Rocket className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
+                <span className="sm:hidden">CORE BETA · VIIKLY LAB</span>
+                <span className="hidden sm:inline">CORE BETA · VIIKLY ENGINEERING ARCHIVE</span>
+              </div>
+
+              <h1 className="font-serif-title text-[1.5rem] sm:text-[2.5rem] lg:text-[2.75rem] text-white tracking-[0.04em] sm:tracking-[0.05em] leading-[1.22] mb-4">
+                <span className="block sm:inline bg-gradient-to-r from-amber-200 via-white to-amber-100/90 bg-clip-text text-transparent">
+                  Viikly
+                </span>
+                <span aria-hidden="true" className="hidden sm:inline mx-2 text-amber-300/55">·</span>
+                <span className="block sm:inline whitespace-nowrap">极客造物局与工程实验室</span>
+              </h1>
+
+              <p className="obs-text-balance text-[13.5px] sm:text-[15px] text-slate-300/86 max-w-2xl leading-[1.82] font-light">
+                专注于计算机科学与软件工程（BiUH &amp; HSBI 双学位在读），横跨
+                <strong className="text-amber-100 font-medium">具身智能机器人硬件装调（ROS2 / Isaac Sim）</strong>、
+                <strong className="text-amber-100 font-medium">现代前端交互引擎</strong>与
+                <strong className="text-amber-100 font-medium"> AI 协同全栈工程</strong>
+                。拒绝半吊子模板，只把脑海里的硬核设想锻造成可运行的真实系统。
+              </p>
+            </div>
+
+            {/* 右栏：实验室坐标与构建遥测板 */}
+            <aside className="lg:col-span-4 rounded-2xl bg-[#090710]/78 border border-amber-300/20 p-4 sm:p-5 relative overflow-hidden">
+              <span aria-hidden="true" className="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-amber-300/45" />
+              <span aria-hidden="true" className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-amber-300/45" />
+
+              <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/8 text-[10px] font-mono-tech tracking-[0.18em]">
+                <span className="inline-flex items-center gap-1.5 text-amber-200">
+                  <MapPin className="w-3 h-3 text-amber-300" />
+                  <span>LAB TELEMETRY</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
+                  <span>ACTIVE</span>
+                </span>
+              </div>
+
+              <dl className="space-y-2.5 text-[11px] font-mono-tech">
+                {LAB_TELEMETRY.map((row) => (
+                  <div key={row.label} className="flex items-center justify-between gap-3">
+                    <dt className="text-slate-500 tracking-[0.14em] whitespace-nowrap">{row.label}</dt>
+                    <dd className="text-amber-100/90 text-right whitespace-nowrap">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </aside>
           </div>
 
-          <h1 className="font-serif-title text-[1.5rem] sm:text-[2.55rem] lg:text-[2.9rem] text-white tracking-[0.04em] sm:tracking-[0.05em] leading-[1.22] mb-4">
-            <span className="block sm:inline bg-gradient-to-r from-amber-200 via-white to-amber-100/90 bg-clip-text text-transparent">
-              Viikly
-            </span>
-            <span aria-hidden="true" className="hidden sm:inline mx-2 text-amber-300/55">·</span>
-            <span className="block sm:inline whitespace-nowrap">极客造物局与工程实验室</span>
-          </h1>
-
-          <p className="text-[13.5px] sm:text-base text-slate-300/86 max-w-3xl leading-[1.82] font-light mb-7 sm:mb-8">
-            专注于计算机科学与软件工程（BiUH &amp; HSBI 双学位在读），横跨
-            <strong className="text-amber-100 font-medium">具身智能机器人硬件装调（ROS2 / Isaac Sim）</strong>、
-            <strong className="text-amber-100 font-medium">现代前端交互引擎</strong>与
-            <strong className="text-amber-100 font-medium"> AI 协同全栈工程</strong>
-            。拒绝半吊子模板，只把脑海里的硬核设想锻造成可运行的真实系统。
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {/* 4 项核心能力矩阵（移动端 2x2 紧凑零断字，桌面 4 列） */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {FOCUS_AREAS.map((item) => (
-              <div key={item.code} className="obs-card-gold p-4 rounded-2xl">
-                <div className="text-[10px] font-mono-tech tracking-[0.18em] text-amber-300/90">
+              <div key={item.code} className="obs-card-gold p-3 sm:p-4 rounded-2xl">
+                <div className="text-[9.5px] sm:text-[10px] font-mono-tech tracking-[0.16em] text-amber-300/90">
                   {item.code}
                 </div>
-                <div className="text-sm font-semibold text-white mt-1.5 whitespace-nowrap">
+                <div className="text-[12.5px] sm:text-sm font-semibold text-white mt-1.5 whitespace-nowrap">
                   {item.title}
                 </div>
-                <div className="text-[10px] font-mono-tech tracking-[0.14em] text-slate-500 mt-1">
+                <div className="text-[9px] sm:text-[10px] font-mono-tech tracking-[0.12em] text-slate-500 mt-1 whitespace-nowrap">
                   {item.sub}
                 </div>
               </div>
@@ -142,25 +214,62 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
           </div>
         </section>
 
-        {/* 核心工程项目详解 */}
+        {/* ================= 核心工程项目详解（支持领域交互筛选 + 工程指标条） ================= */}
         <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-amber-300/15 pb-4">
-            <div className="flex items-center gap-2.5">
-              <Cpu className="w-5 h-5 text-amber-300 shrink-0" />
-              <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider whitespace-nowrap">
-                核心工程与实验档案
-              </h2>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-amber-300/15 pb-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <Cpu className="w-5 h-5 text-amber-300 shrink-0" />
+                <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider whitespace-nowrap">
+                  核心工程与实验档案
+                </h2>
+              </div>
+              <div className="text-[10.5px] font-mono-tech tracking-[0.18em] text-amber-300/75">
+                SELECTED WORKS · SHOWING {String(visibleProjects.length).padStart(2, '0')} OF{' '}
+                {String(PROJECTS.length).padStart(2, '0')}
+              </div>
             </div>
-            <span className="text-[11px] sm:text-xs font-mono-tech tracking-[0.18em] text-amber-300/80 whitespace-nowrap">
-              SELECTED WORKS · 03 ARCHIVES
-            </span>
+
+            {/* 领域筛选胶囊组 */}
+            <div
+              role="group"
+              aria-label="按工程领域筛选项目"
+              className="inline-flex items-center gap-1 p-1 rounded-full bg-[#090710]/85 border border-amber-300/20 self-start md:self-auto max-w-full"
+            >
+              {FILTER_TABS.map((tab) => {
+                const count =
+                  tab.key === 'all'
+                    ? PROJECTS.length
+                    : PROJECTS.filter((p) => p.domain === tab.key).length;
+                const active = activeDomain === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setActiveDomain(tab.key)}
+                    className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-mono-tech tracking-[0.12em] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer ${
+                      active
+                        ? 'bg-amber-400/22 text-amber-100 border border-amber-300/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                        : 'text-slate-400 hover:text-amber-100 border border-transparent'
+                    }`}
+                  >
+                    <span className="sm:hidden">{tab.short}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                    <span className="ml-1.5 text-[9.5px] opacity-75">
+                      {String(count).padStart(2, '0')}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid gap-5 sm:gap-6">
-            {PROJECTS.map((proj) => (
+            {visibleProjects.map((proj) => (
               <article
                 key={proj.id}
-                className="obs-card-gold p-5 sm:p-8 rounded-3xl"
+                className="obs-card-gold obs-sheen p-5 sm:p-8 rounded-3xl hover:-translate-y-0.5"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-mono-tech mb-4">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -184,11 +293,26 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
                 <div className="text-xs font-mono-tech text-amber-200/88 mb-4 leading-relaxed">
                   ✦ {proj.highlight}
                 </div>
-                <p className="obs-text-balance max-w-3xl text-[13.5px] sm:text-sm text-slate-300/86 leading-[1.82] font-light mb-6">
+                <p className="obs-text-balance max-w-3xl text-[13.5px] sm:text-sm text-slate-300/86 leading-[1.82] font-light mb-5">
                   {proj.desc}
                 </p>
 
-                <div className="flex flex-wrap gap-2">
+                {/* 工程核心参数条 */}
+                <div className="grid sm:grid-cols-3 gap-2.5 mb-5 p-3 rounded-2xl bg-[#08060f]/70 border border-amber-300/12">
+                  {proj.metrics.map((m) => (
+                    <div key={m.k} className="px-2 py-1">
+                      <div className="text-[9.5px] font-mono-tech tracking-[0.16em] text-slate-500">
+                        {m.k}
+                      </div>
+                      <div className="text-xs font-mono-tech text-amber-100/90 mt-0.5 truncate">
+                        {m.v}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Layers className="w-3.5 h-3.5 text-amber-300/65 mr-0.5 shrink-0" />
                   {proj.stack.map((t) => (
                     <span
                       key={t}
@@ -202,6 +326,40 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
             ))}
           </div>
         </section>
+
+        {/* ================= 造物局收束页脚 ================= */}
+        <footer className="pt-4 space-y-6">
+          <div className="obs-hairline-rule-gold" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+            <div className="space-y-1">
+              <div className="font-mono-tech text-[11px] tracking-[0.2em] text-amber-200/85">
+                ASTER.VIIKLY.COM · CORE BETA MAKER-LAB
+              </div>
+              <div className="font-mono-tech text-[10px] tracking-[0.16em] text-slate-500">
+                52.03°N · 8.53°E · BIELEFELD · ROBOTICS &amp; INTERACTIVE ENGINEERING
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-amber-400/15 border border-amber-300/25 text-xs font-mono-tech text-amber-100 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>返回星轨枢纽</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSwitchToAster}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-purple-500/14 hover:bg-purple-500/25 border border-purple-300/35 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
+              >
+                <span>跃迁至 Aster 观测台</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-purple-200" />
+              </button>
+            </div>
+          </div>
+        </footer>
       </main>
     </div>
   );
