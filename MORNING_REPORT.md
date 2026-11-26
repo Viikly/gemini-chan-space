@@ -98,6 +98,7 @@
 - **Commits**:
   - `dba3884` — `feat(core): add mobile live Keplerian telemetry strip, WebGL context-loss fallback, dynamic titles, and affection shimmer`
   - `0f99d36` — `feat(visual): add LandingHero eyepiece reticle, Chronicle read-state, metallic filigree, and Viikly milestone timeline`
+  - `6158db1` — `docs: record Round 4 rollout in MORNING_REPORT`
 - **Core Evolutions**:
   - **Engineering (`@engineer`)**:
     - Added zero-rerender mobile single-line Keplerian readout (`ν · v/v₀` + `PERIASTRON` pulse) in `/` Barycenter free view (`StarfieldCanvas.jsx` + `App.jsx`).
@@ -109,15 +110,16 @@
     - Added Chronicle session read-state (`已阅 ✓`, `N / 3 READ` counter, `再次阅读`, desktop `← / → 切换` modal hint) in `AsterPage.jsx`.
     - Upgraded `GeminiHoloCard.jsx` `CornerFiligree` to reflect active form metallic accents & smooth radial mood aura transitions.
     - Added interactive 3-node Engineering Milestone Timeline strip + `全部展开 / 全部收起` power-reader toggle in `ViiklyPage.jsx`.
+- **QA Critiques & Fixes**:
+  - Passed on first pass with 0 console/page/network/image errors, 0 overflows, and 0 CJK orphans; `@qa` noted 3 final micro-optical polish items for Round 5 (mobile telemetry centering, mobile `/viikly` `全部展开` alignment, `FORM 03` `开普勒` line break).
 - **Automated Checks**: `npx oxlint` (0 warnings, 0 errors), `npx vite build` (734ms, 0 errors).
-- **QA Critiques & Fixes**: *Awaiting `@qa` Round 4 multi-viewport verification (`1440x900`, `1920x1080`, `390x844`).*
-- **Verification**: *In QA*
+- **Verification**: **ROUND 4 QA PASS** (`1440x900`, `1920x1080`, `390x844` — all interactive flows verified).
 
 ---
 
-## Round 5 — Final Luxury Craft Pass & Full Sign-Off
+## Round 5 — Final Luxury Craft & Optical Perfection Pass
 
-- **Core Evolutions**: *Planned*
+- **Core Evolutions**: *In progress (`@engineer` + `@visual`)*
 - **QA Critiques & Fixes**: *Pending*
 - **Commits**: *Pending*
 - **Verification**: *Pending*
