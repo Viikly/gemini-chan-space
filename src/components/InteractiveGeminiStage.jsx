@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react';
+import { Component, lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react';
 import { Heart, Rotate3d, Layers, Volume2, RotateCcw, Orbit, Sparkles } from 'lucide-react';
 import { useGeminiPersona } from '../hooks/useGeminiPersona';
 import GeminiHoloCard from './gemini/GeminiHoloCard';
@@ -7,6 +7,26 @@ import { DIALOGUES } from './gemini/dialogues';
 import { detectWebGL, getPreferredAvatarMode, prefersReducedMotion } from '../utils/deviceCapability';
 
 const GeminiModelStage = lazy(() => import('./gemini/GeminiModelStage'));
+
+class Stage3DErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError?.();
+  }
+
+  render() {
+    if (this.state.failed) return null;
+    return this.props.children;
+  }
+}
 
 export default function InteractiveGeminiStage({
   forms = CHARACTER_GALLERY,
@@ -252,16 +272,18 @@ export default function InteractiveGeminiStage({
                   is3dReady ? 'opacity-100' : 'opacity-0 pointer-events-none'
                 }`}
               >
-                <Suspense fallback={null}>
-                  <GeminiModelStage
-                    onStatusChange={handleStatus}
-                    onPart={onPart}
-                    mood={mood}
-                    reaction={reaction}
-                    resetViewSeq={resetViewSeq}
-                    autoOrbit={autoOrbit}
-                  />
-                </Suspense>
+                <Stage3DErrorBoundary onError={() => handleStatus('error')}>
+                  <Suspense fallback={null}>
+                    <GeminiModelStage
+                      onStatusChange={handleStatus}
+                      onPart={onPart}
+                      mood={mood}
+                      reaction={reaction}
+                      resetViewSeq={resetViewSeq}
+                      autoOrbit={autoOrbit}
+                    />
+                  </Suspense>
+                </Stage3DErrorBoundary>
               </div>
 
               {/* 3D 就绪后的对称角落控制栏：左上自动巡航 · 右上重置视角，为猫耳留出 100% 居中呼吸空间 */}

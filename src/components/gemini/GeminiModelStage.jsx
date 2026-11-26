@@ -11,11 +11,23 @@ const AMBIENT_COUNT = 44;
 const BURST_COUNT = 24;
 const BURST_DURATION = 0.85;
 
-// 模块级单飞缓存：避免 StrictMode 双挂载或 3D/2.5D 切换时重复请求或触发 HEAD ERR_ABORTED
+// 模块级单飞缓存 + 超时中止控制：正常切换/双挂载不触发 Abort；仅超时后清理以允许干净重试
 let cachedModelBufferPromise = null;
+let activeModelController = null;
+
+function resetModelFetch() {
+  if (activeModelController) {
+    activeModelController.abort();
+    activeModelController = null;
+  }
+  cachedModelBufferPromise = null;
+}
+
 function loadModelBuffer() {
   if (!cachedModelBufferPromise) {
-    cachedModelBufferPromise = fetch(MODEL_URL)
+    const controller = new AbortController();
+    activeModelController = controller;
+    cachedModelBufferPromise = fetch(MODEL_URL, { signal: controller.signal })
       .then((res) => {
         const ct = res.headers.get('content-type') || '';
         // 文件缺失时开发服与 SPA 回退都会返回 200 text/html，提前拦截
@@ -24,7 +36,16 @@ function loadModelBuffer() {
         }
         return res.arrayBuffer();
       })
+      .then((buf) => {
+        if (activeModelController === controller) {
+          activeModelController = null;
+        }
+        return buf;
+      })
       .catch((err) => {
+        if (activeModelController === controller) {
+          activeModelController = null;
+        }
         cachedModelBufferPromise = null;
         throw err;
       });
@@ -276,35 +297,55 @@ export default function GeminiModelStage({
     let settled = false;
     const reducedMotion = prefersReducedMotion();
 
-    // 1. Renderer（在 effect 内动态创建，避免 StrictMode 双挂载复用失活上下文）
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance',
-    });
-    const dprCap = window.matchMedia?.('(pointer: coarse)').matches ? 1.5 : 2;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-    renderer.setClearColor(0x000000, 0);
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    renderer.domElement.style.display = 'block';
-    container.appendChild(renderer.domElement);
+    // 1. Renderer & PMREM 环境保护性初始化（确保任何 WebGL 上下文异常都能平滑降级 2.5D）
+    let renderer;
+    let pmrem;
+    let envTarget;
+    let envTex;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+      const dprCap = window.matchMedia?.('(pointer: coarse)').matches ? 1.5 : 2;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.setClearColor(0x000000, 0);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
+      renderer.domElement.style.display = 'block';
+      container.appendChild(renderer.domElement);
 
-    const initW = container.clientWidth || 1;
-    const initH = container.clientHeight || 1;
-    renderer.setSize(initW, initH, false);
+      const initW = container.clientWidth || 1;
+      const initH = container.clientHeight || 1;
+      renderer.setSize(initW, initH, false);
 
-    // 2. 场景、暮光暗调环境贴图与相机
+      pmrem = new THREE.PMREMGenerator(renderer);
+      envTarget = createDarkObservatoryEnv(pmrem);
+      envTex = envTarget.texture;
+    } catch {
+      if (renderer) {
+        try {
+          renderer.dispose();
+          renderer.domElement.remove();
+        } catch {
+          // 忽略销毁异常
+        }
+      }
+      onStatusRef.current?.('error');
+      return undefined;
+    }
+
+    // 2. 场景与相机
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTarget = createDarkObservatoryEnv(pmrem);
-    const envTex = envTarget.texture;
     scene.environment = envTex;
     scene.environmentIntensity = 0.65;
 
+    const initW = container.clientWidth || 1;
+    const initH = container.clientHeight || 1;
     const camera = new THREE.PerspectiveCamera(30, initW / initH, 0.1, 100);
 
     // 3. 灯光：通透正面主光 + 左侧柔光补光 + 冷紫/星蓝轮廓光 + 鼠标跟随扫光
@@ -569,6 +610,7 @@ export default function GeminiModelStage({
 
     const timeoutId = setTimeout(() => {
       timedOut = true;
+      resetModelFetch();
       fail();
     }, LOAD_TIMEOUT);
 
@@ -777,6 +819,16 @@ gl_FragColor.rgb = graded;`,
     let downInfo = null;
     let lastCanvasHit = null;
 
+    let clickTimerId = null;
+    let lastTapInfo = null;
+
+    const clearPendingClick = () => {
+      if (clickTimerId !== null) {
+        clearTimeout(clickTimerId);
+        clickTimerId = null;
+      }
+    };
+
     const onCanvasPointerDown = (e) => {
       downInfo = { x: e.clientX, y: e.clientY, time: performance.now() };
     };
@@ -790,6 +842,26 @@ gl_FragColor.rgb = graded;`,
       const elapsed = performance.now() - downInfo.time;
       downInfo = null;
       if (dist >= 5 || elapsed >= 300) return;
+
+      const now = performance.now();
+      // 鼠标双击的第二下（e.detail >= 2）直接取消首击延迟互动，仅触发双击视角归位
+      if (e.detail >= 2) {
+        clearPendingClick();
+        lastTapInfo = null;
+        return;
+      }
+
+      if (
+        e.pointerType === 'touch' &&
+        lastTapInfo &&
+        now - lastTapInfo.time < 280 &&
+        Math.hypot(e.clientX - lastTapInfo.x, e.clientY - lastTapInfo.y) < 24
+      ) {
+        clearPendingClick();
+        lastTapInfo = null;
+        pendingResetRef.current = true;
+        return;
+      }
 
       const rect = renderer.domElement.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -818,11 +890,23 @@ gl_FragColor.rgb = graded;`,
       if (h > 0.85) part = 'head';
       else if (h >= 0.62) part = front ? 'face' : 'head';
 
-      lastCanvasHit = { part, point: hit.point.clone(), time: performance.now() };
-      onPartRef.current?.(part, { clientX: e.clientX, clientY: e.clientY });
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      const hitPoint = hit.point.clone();
+      lastTapInfo = { x: clientX, y: clientY, time: now };
+
+      clearPendingClick();
+      clickTimerId = setTimeout(() => {
+        clickTimerId = null;
+        if (disposed) return;
+        lastCanvasHit = { part, point: hitPoint, time: performance.now() };
+        onPartRef.current?.(part, { clientX, clientY });
+      }, 240);
     };
 
     const onCanvasDblClick = () => {
+      clearPendingClick();
+      lastTapInfo = null;
       pendingResetRef.current = true;
     };
 
@@ -830,8 +914,8 @@ gl_FragColor.rgb = graded;`,
     renderer.domElement.addEventListener('pointerup', onCanvasPointerUp);
     renderer.domElement.addEventListener('dblclick', onCanvasDblClick);
 
-    // 10. 渲染循环与视口/后台/上下文丢失自动暂停
-    const clock = new THREE.Clock();
+    // 10. 渲染循环与视口/后台/上下文丢失自动暂停（使用 performance.now 替代已弃用的 THREE.Clock）
+    let lastFrameMs = performance.now();
     let elapsedT = 0;
     let animId = null;
     let inView = true;
@@ -902,14 +986,15 @@ gl_FragColor.rgb = graded;`,
       spawnBurst(burstOrigin, part);
     };
 
-    const animate = () => {
+    const animate = (now = performance.now()) => {
       if (disposed || contextLost || !inView || document.visibilityState === 'hidden') {
         animId = null;
         return;
       }
       animId = requestAnimationFrame(animate);
 
-      const dt = Math.min(clock.getDelta(), 0.05);
+      const dt = Math.min(Math.max(0, (now - lastFrameMs) * 0.001), 0.05);
+      lastFrameMs = now;
       elapsedT += dt;
       const k = 1 - Math.exp(-dt * 6);
 
@@ -1045,7 +1130,7 @@ gl_FragColor.rgb = graded;`,
     const updateLoop = () => {
       const shouldRun = !disposed && !contextLost && inView && document.visibilityState !== 'hidden';
       if (shouldRun && animId === null) {
-        clock.getDelta();
+        lastFrameMs = performance.now();
         animId = requestAnimationFrame(animate);
       } else if (!shouldRun && animId !== null) {
         cancelAnimationFrame(animId);
@@ -1081,6 +1166,7 @@ gl_FragColor.rgb = graded;`,
     // 12. 完整清理
     return () => {
       disposed = true;
+      clearPendingClick();
       clearTimeout(timeoutId);
       clearTimeout(contextLostFallbackTimer);
       if (animId !== null) cancelAnimationFrame(animId);

@@ -3,11 +3,12 @@ import { Compass, Terminal, RotateCcw, ArrowUpRight, Orbit } from 'lucide-react'
 import { GEMINI_CONFIG } from './config/geminiConfig';
 import StarfieldCanvas from './components/StarfieldCanvas';
 import LandingHero from './components/LandingHero';
+import RouteErrorBoundary from './components/RouteErrorBoundary';
 
-const preloadAster = () => import('./pages/AsterPage');
-const preloadViikly = () => import('./pages/ViiklyPage');
-const AsterPage = lazy(preloadAster);
-const ViiklyPage = lazy(preloadViikly);
+const loadAsterModule = () => import('./pages/AsterPage');
+const loadViiklyModule = () => import('./pages/ViiklyPage');
+const preloadAster = () => loadAsterModule().catch(() => {});
+const preloadViikly = () => loadViiklyModule().catch(() => {});
 
 function PageFallback() {
   return (
@@ -39,6 +40,35 @@ export default function App() {
   const [warpingTo, setWarpingTo] = useState(null); // 曲率跃迁过场状态
   const [stage, setStage] = useState('idle');
   const [selectedCore, setSelectedCore] = useState(null);
+  const [routeRetrySeq, setRouteRetrySeq] = useState(0);
+  const [AsterPageComponent, setAsterPageComponent] = useState(() => lazy(loadAsterModule));
+  const [ViiklyPageComponent, setViiklyPageComponent] = useState(() => lazy(loadViiklyModule));
+
+  const retryAsterPage = useCallback(() => {
+    failedRoutesRef.current.delete('/aster');
+    setAsterPageComponent(() =>
+      lazy(() =>
+        loadAsterModule().catch(() => {
+          window.location.assign(window.location.pathname + window.location.search + window.location.hash);
+          return new Promise(() => {});
+        }),
+      ),
+    );
+    setRouteRetrySeq((n) => n + 1);
+  }, []);
+
+  const retryViiklyPage = useCallback(() => {
+    failedRoutesRef.current.delete('/viikly');
+    setViiklyPageComponent(() =>
+      lazy(() =>
+        loadViiklyModule().catch(() => {
+          window.location.assign(window.location.pathname + window.location.search + window.location.hash);
+          return new Promise(() => {});
+        }),
+      ),
+    );
+    setRouteRetrySeq((n) => n + 1);
+  }, []);
 
   const hubRef = useRef(null);
   const warpCtaRef = useRef(null);
@@ -50,6 +80,7 @@ export default function App() {
     mobilePeriastronEl: null,
   });
   const routeRef = useRef(route);
+  const failedRoutesRef = useRef(new Set());
   useEffect(() => {
     routeRef.current = route;
     document.title = ROUTE_TITLES[route] || ROUTE_TITLES['/'];
@@ -81,8 +112,14 @@ export default function App() {
   // 执行曲率跃迁并跳转到独立页面（同步更新浏览器 URL History！）
   const navigateToPage = useCallback((targetPath) => {
     if (warpTimerRef.current) return;
-    if (targetPath === '/aster') preloadAster();
-    if (targetPath === '/viikly') preloadViikly();
+    if (targetPath === '/aster') {
+      if (failedRoutesRef.current.has('/aster')) retryAsterPage();
+      preloadAster();
+    }
+    if (targetPath === '/viikly') {
+      if (failedRoutesRef.current.has('/viikly')) retryViiklyPage();
+      preloadViikly();
+    }
     setWarpingTo(targetPath);
     warpTimerRef.current = setTimeout(() => {
       warpTimerRef.current = null;
@@ -90,7 +127,7 @@ export default function App() {
       setRoute(targetPath);
       setWarpingTo(null);
     }, 340);
-  }, []);
+  }, [retryAsterPage, retryViiklyPage]);
 
   // 从独立子页面返回星轨总枢纽时，直接停留在已唤醒的 core 双子星视野！
   const handleBackToHub = useCallback(
@@ -303,27 +340,43 @@ export default function App() {
   // ==================== 独立多页面路由渲染 ====================
   if (route === '/aster') {
     return (
-      <div className={`transition-opacity duration-300 ease-out ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
-        <Suspense fallback={<PageFallback />}>
-          <AsterPage
-            onBack={() => handleBackToHub('aster')}
-            onSwitchToViikly={() => navigateToPage('/viikly')}
-          />
-        </Suspense>
-      </div>
+      <RouteErrorBoundary
+        key={`aster-${routeRetrySeq}`}
+        sectorName="Aster 观测台"
+        onError={() => failedRoutesRef.current.add('/aster')}
+        onRetry={retryAsterPage}
+        onBack={() => handleBackToHub('aster')}
+      >
+        <div className={`transition-opacity duration-300 ease-out ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
+          <Suspense fallback={<PageFallback />}>
+            <AsterPageComponent
+              onBack={() => handleBackToHub('aster')}
+              onSwitchToViikly={() => navigateToPage('/viikly')}
+            />
+          </Suspense>
+        </div>
+      </RouteErrorBoundary>
     );
   }
 
   if (route === '/viikly') {
     return (
-      <div className={`transition-opacity duration-300 ease-out ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
-        <Suspense fallback={<PageFallback />}>
-          <ViiklyPage
-            onBack={() => handleBackToHub('viikly')}
-            onSwitchToAster={() => navigateToPage('/aster')}
-          />
-        </Suspense>
-      </div>
+      <RouteErrorBoundary
+        key={`viikly-${routeRetrySeq}`}
+        sectorName="Viikly 造物局"
+        onError={() => failedRoutesRef.current.add('/viikly')}
+        onRetry={retryViiklyPage}
+        onBack={() => handleBackToHub('viikly')}
+      >
+        <div className={`transition-opacity duration-300 ease-out ${warpingTo ? 'opacity-0' : 'opacity-100'}`}>
+          <Suspense fallback={<PageFallback />}>
+            <ViiklyPageComponent
+              onBack={() => handleBackToHub('viikly')}
+              onSwitchToAster={() => navigateToPage('/aster')}
+            />
+          </Suspense>
+        </div>
+      </RouteErrorBoundary>
     );
   }
 
