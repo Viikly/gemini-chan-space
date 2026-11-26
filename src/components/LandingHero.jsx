@@ -1,15 +1,17 @@
 import { useState, useRef } from 'react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { GEMINI_CONFIG } from '../config/geminiConfig';
+import { prefersReducedMotion } from '../utils/deviceCapability';
 
 export default function LandingHero({ stage, onEnter }) {
   // stage: 'idle' | 'shooting' | 'collapse' | 'burst'
   const [btnOffset, setBtnOffset] = useState({ x: 0, y: 0 });
   const [eggIndex, setEggIndex] = useState(0);
   const btnRef = useRef(null);
+  const reducedMotion = prefersReducedMotion();
 
   const handleBtnMove = (e) => {
-    if (!btnRef.current) return;
+    if (reducedMotion || !btnRef.current) return;
     const rect = btnRef.current.getBoundingClientRect();
     setBtnOffset({
       x: (e.clientX - (rect.left + rect.width / 2)) * 0.18,
@@ -25,12 +27,17 @@ export default function LandingHero({ stage, onEnter }) {
   const isCollapse = stage === 'collapse';
   const isBurst = stage === 'burst';
 
-  // 舞台物理反馈：撞击瞬间先向外猛震扩张，随后被奇点一把倒吸坍缩
+  // 舞台物理反馈：减弱动态效果模式下仅执行克制淡出，绝不触发缩放/旋转/增亮/模糊动画
   let stageStyle = {};
-  if (isCollapse) {
+  if (reducedMotion) {
     stageStyle = {
-      animation: 'impactThenCollapse 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+      opacity: stage === 'idle' ? 1 : 0,
+      transform: 'none',
+      filter: 'none',
+      transition: 'opacity 150ms ease-out',
     };
+  } else if (isCollapse) {
+    stageStyle = {};
   } else if (isBurst) {
     stageStyle = {
       transform: 'scale(0)',
@@ -49,8 +56,8 @@ export default function LandingHero({ stage, onEnter }) {
     <main
       style={stageStyle}
       className={`relative z-10 flex flex-col items-center justify-center min-h-[calc(100dvh-76px)] sm:min-h-[calc(100dvh-88px)] px-5 sm:px-8 pb-20 sm:pb-24 text-center origin-center ${
-        stage !== 'idle' ? 'pointer-events-none' : 'pointer-events-auto'
-      }`}
+        !reducedMotion && isCollapse ? 'obs-hero-collapse' : ''
+      } ${stage !== 'idle' ? 'pointer-events-none' : 'pointer-events-auto'}`}
     >
       {/* 观测镜中心微光分划板水印（极低不透明度，营造高级天文目镜纵深） */}
       <div

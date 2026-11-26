@@ -468,6 +468,10 @@
   animation: eggSwap 260ms var(--ease-observatory) both;
 }
 
+.obs-hero-collapse {
+  animation: impactThenCollapse 750ms var(--ease-observatory) forwards;
+}
+
 .obs-reticle-spin {
   animation: reticleSpin 120s linear infinite;
   will-change: transform;
@@ -564,6 +568,7 @@
   .obs-drawer-enter,
   .obs-holo-switch,
   .obs-egg-swap,
+  .obs-hero-collapse,
   .holo-pop-right,
   .holo-pop-left {
     animation: none;

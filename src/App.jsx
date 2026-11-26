@@ -4,6 +4,7 @@ import { GEMINI_CONFIG } from './config/geminiConfig';
 import StarfieldCanvas from './components/StarfieldCanvas';
 import LandingHero from './components/LandingHero';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
+import { prefersReducedMotion } from './utils/deviceCapability';
 
 const loadAsterModule = () => import('./pages/AsterPage');
 const loadViiklyModule = () => import('./pages/ViiklyPage');
@@ -26,8 +27,31 @@ const ROUTE_TITLES = {
 };
 
 const normalizePath = (p) => {
-  const s = (p || '/').replace(/\/+$/, '') || '/';
-  return KNOWN_ROUTES.includes(s) ? s : '/';
+  try {
+    const parsed = new URL(p || '/', window.location.origin);
+    const clean = (parsed.pathname || '/').replace(/\/+$/, '') || '/';
+    return KNOWN_ROUTES.includes(clean) ? clean : '/';
+  } catch {
+    return '/';
+  }
+};
+
+const parseRouteIntent = (rawUrl) => {
+  try {
+    const parsed = new URL(rawUrl, window.location.origin);
+    const hash = parsed.hash.replace(/^#/, '').toLowerCase();
+    const domainParam = parsed.searchParams.get('domain');
+    const domain = domainParam === 'robotics' || domainParam === 'web' || domainParam === 'all' ? domainParam : null;
+    const section =
+      hash === 'chronicles' || hash === 'radio' || hash === 'projects'
+        ? hash
+        : domain
+        ? 'projects'
+        : null;
+    return { section, domain };
+  } catch {
+    return { section: null, domain: null };
+  }
 };
 
 export default function App() {
@@ -40,6 +64,10 @@ export default function App() {
   const [warpingTo, setWarpingTo] = useState(null); // 曲率跃迁过场状态
   const [stage, setStage] = useState('idle');
   const [selectedCore, setSelectedCore] = useState(null);
+  const [routeIntent, setRouteIntent] = useState(() => ({
+    ...parseRouteIntent(window.location.href),
+    seq: 0,
+  }));
   const [routeRetrySeq, setRouteRetrySeq] = useState(0);
   const [AsterPageComponent, setAsterPageComponent] = useState(() => lazy(loadAsterModule));
   const [ViiklyPageComponent, setViiklyPageComponent] = useState(() => lazy(loadViiklyModule));
@@ -84,12 +112,14 @@ export default function App() {
   useEffect(() => {
     routeRef.current = route;
     document.title = ROUTE_TITLES[route] || ROUTE_TITLES['/'];
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!routeIntent.section) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
     // 路由切换后清理旧页面的残留焦点，避免键盘导航迷失
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
       document.activeElement.blur();
     }
-  }, [route]);
+  }, [route, routeIntent.section, routeIntent.seq]);
 
   const stageRef = useRef('idle');
   const selectedCoreRef = useRef(null);
@@ -109,25 +139,36 @@ export default function App() {
     setSelectedCore(core);
   }, []);
 
-  // 执行曲率跃迁并跳转到独立页面（同步更新浏览器 URL History！）
-  const navigateToPage = useCallback((targetPath) => {
-    if (warpTimerRef.current) return;
-    if (targetPath === '/aster') {
-      if (failedRoutesRef.current.has('/aster')) retryAsterPage();
-      preloadAster();
-    }
-    if (targetPath === '/viikly') {
-      if (failedRoutesRef.current.has('/viikly')) retryViiklyPage();
-      preloadViikly();
-    }
-    setWarpingTo(targetPath);
-    warpTimerRef.current = setTimeout(() => {
-      warpTimerRef.current = null;
-      window.history.pushState({}, '', targetPath);
-      setRoute(targetPath);
-      setWarpingTo(null);
-    }, 340);
-  }, [retryAsterPage, retryViiklyPage]);
+  // 执行曲率跃迁并跳转到独立页面（同步更新浏览器 URL History 与目标区块/筛选意图！）
+  const navigateToPage = useCallback(
+    (targetUrl) => {
+      if (warpTimerRef.current) return;
+      const targetPath = normalizePath(targetUrl);
+      const nextIntent = parseRouteIntent(targetUrl);
+      if (targetPath === '/aster') {
+        if (failedRoutesRef.current.has('/aster')) retryAsterPage();
+        preloadAster();
+      }
+      if (targetPath === '/viikly') {
+        if (failedRoutesRef.current.has('/viikly')) retryViiklyPage();
+        preloadViikly();
+      }
+      const finishWarp = () => {
+        warpTimerRef.current = null;
+        window.history.pushState({}, '', targetUrl);
+        setRouteIntent((prev) => ({ ...nextIntent, seq: prev.seq + 1 }));
+        setRoute(targetPath);
+        setWarpingTo(null);
+      };
+      if (prefersReducedMotion()) {
+        finishWarp();
+        return;
+      }
+      setWarpingTo(targetPath);
+      warpTimerRef.current = setTimeout(finishWarp, 340);
+    },
+    [retryAsterPage, retryViiklyPage],
+  );
 
   // 从独立子页面返回星轨总枢纽时，直接停留在已唤醒的 core 双子星视野！
   const handleBackToHub = useCallback(
@@ -136,6 +177,7 @@ export default function App() {
       warpTimerRef.current = null;
       setWarpingTo(null);
       window.history.pushState({}, '', '/');
+      setRouteIntent((prev) => ({ section: null, domain: null, seq: prev.seq + 1 }));
       setRoute('/');
       timingRef.current.burstStart = performance.now() - 5000;
       stageRef.current = 'core';
@@ -162,6 +204,10 @@ export default function App() {
         setStage('core');
         handleSelectCore(prev === '/aster' ? 'aster' : prev === '/viikly' ? 'viikly' : null);
       }
+      setRouteIntent((prevIntent) => ({
+        ...parseRouteIntent(window.location.href),
+        seq: prevIntent.seq + 1,
+      }));
       setRoute(path);
     };
     window.addEventListener('popstate', onPopState);
@@ -171,6 +217,17 @@ export default function App() {
   const triggerEnter = useCallback(() => {
     if (stageRef.current !== 'idle') return;
     clearTimers();
+    if (prefersReducedMotion()) {
+      stageRef.current = 'collapse';
+      setStage('collapse');
+      const tReduced = setTimeout(() => {
+        timingRef.current.burstStart = performance.now() - 5000;
+        stageRef.current = 'core';
+        setStage('core');
+      }, 150);
+      timersRef.current = [tReduced];
+      return;
+    }
     const now = performance.now();
     timingRef.current.shootStart = now;
     stageRef.current = 'shooting';
@@ -258,6 +315,11 @@ export default function App() {
     let wheelAccum = 0;
     let wheelResetTimer = null;
     const onWheel = (e) => {
+      // Ctrl+滚轮 / 触控板捏合属于浏览器缩放手势，绝不误触发欢迎页唤醒
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        wheelAccum = 0;
+        return;
+      }
       if (stageRef.current !== 'idle' || e.deltaY <= 0) return;
       wheelAccum += e.deltaY;
       clearTimeout(wheelResetTimer);
@@ -315,8 +377,8 @@ export default function App() {
           requestAnimationFrame(() => warpCtaRef.current?.focus({ preventScroll: true }));
         } else if (e.key === 'Enter' && selectedCoreRef.current) {
           const activeBtn = e.target instanceof Element ? e.target.closest('button, a, [role="button"]') : null;
-          // 若焦点停留在参考系切换胶囊或非按钮区域，直接执行跃迁；若已在其他交互按钮（如返回自由视野/子卡片）则尊重原生点击
-          if (activeBtn && !activeBtn.hasAttribute('data-frame-pill') && activeBtn !== warpCtaRef.current) {
+          // 尊重任何当前聚焦交互元素（如 Tab 移至「质心共舞」或具体子入口）的原生 Enter 激活
+          if (activeBtn) {
             return;
           }
           e.preventDefault();
@@ -352,6 +414,8 @@ export default function App() {
             <AsterPageComponent
               onBack={() => handleBackToHub('aster')}
               onSwitchToViikly={() => navigateToPage('/viikly')}
+              initialSection={routeIntent.section}
+              entrySeq={routeIntent.seq}
             />
           </Suspense>
         </div>
@@ -373,6 +437,9 @@ export default function App() {
             <ViiklyPageComponent
               onBack={() => handleBackToHub('viikly')}
               onSwitchToAster={() => navigateToPage('/aster')}
+              initialDomain={routeIntent.domain}
+              initialSection={routeIntent.section}
+              entrySeq={routeIntent.seq}
             />
           </Suspense>
         </div>
@@ -385,7 +452,11 @@ export default function App() {
     <div
       ref={hubRef}
       className={`relative h-[100dvh] w-full bg-[#060512] text-slate-100 overflow-hidden select-none transition-transform duration-300 ease-out ${
-        warpingTo ? 'scale-[1.12]' : stage === 'burst' ? 'scale-[1.025]' : 'scale-100'
+        warpingTo
+          ? 'scale-[1.12] motion-reduce:scale-100'
+          : stage === 'burst'
+          ? 'scale-[1.025] motion-reduce:scale-100'
+          : 'scale-100'
       }`}
     >
       <StarfieldCanvas
@@ -572,7 +643,7 @@ export default function App() {
                   <button
                     type="button"
                     onMouseEnter={preloadAster}
-                    onClick={() => navigateToPage('/aster')}
+                    onClick={() => navigateToPage('/aster#chronicles')}
                     className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/18 border border-white/10 hover:border-purple-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 transition-all duration-200 cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300/90 mb-0.5 whitespace-nowrap">
@@ -583,7 +654,7 @@ export default function App() {
                   <button
                     type="button"
                     onMouseEnter={preloadAster}
-                    onClick={() => navigateToPage('/aster')}
+                    onClick={() => navigateToPage('/aster#radio')}
                     className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-purple-500/18 border border-white/10 hover:border-purple-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 transition-all duration-200 cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-purple-300/90 mb-0.5 whitespace-nowrap">
@@ -651,7 +722,7 @@ export default function App() {
                   <button
                     type="button"
                     onMouseEnter={preloadViikly}
-                    onClick={() => navigateToPage('/viikly')}
+                    onClick={() => navigateToPage('/viikly?domain=robotics#projects')}
                     className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/16 border border-white/10 hover:border-amber-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 transition-all duration-200 cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300/90 mb-0.5 whitespace-nowrap">
@@ -662,7 +733,7 @@ export default function App() {
                   <button
                     type="button"
                     onMouseEnter={preloadViikly}
-                    onClick={() => navigateToPage('/viikly')}
+                    onClick={() => navigateToPage('/viikly?domain=web#projects')}
                     className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/16 border border-white/10 hover:border-amber-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 transition-all duration-200 cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300/90 mb-0.5 whitespace-nowrap">

@@ -887,24 +887,26 @@ export default function StarfieldCanvas({
           ctx.restore();
         }
 
-        // 极细开普勒真实椭圆轨道参考线（随进动同步微旋，强化天文星盘精密感）
+        // 极细开普勒真实椭圆轨道参考线（与双星共享同一焦点 offset factorA/factorB，0px 贴合星体真实轨迹）
         if (curOrbitA > 8 && curOrbitB > 4) {
+          const factorA = (1 - weightA) + 0.65 * weightB;
+          const factorB = -(1 - weightB) - 0.65 * weightA;
+          const drawOrbitEllipse = (factor, strokeStyle) => {
+            const absFactor = Math.abs(factor);
+            if (absFactor < 0.08) return;
+            const rx = Math.max(1, curOrbitA * absFactor);
+            const ry = Math.max(1, curOrbitB * absFactor);
+            ctx.beginPath();
+            ctx.ellipse(-curOrbitA * curOrbitEcc * factor, 0, rx, ry, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = 0.95;
+            ctx.stroke();
+          };
           ctx.save();
           ctx.scale(1, 0.48);
           ctx.rotate(curPrecession);
-          ctx.beginPath();
-          ctx.ellipse(
-            -curOrbitA * curOrbitEcc * 0.5,
-            0,
-            Math.max(1, curOrbitA),
-            Math.max(1, curOrbitB),
-            0,
-            0,
-            Math.PI * 2,
-          );
-          ctx.strokeStyle = 'rgba(216, 180, 254, 0.11)';
-          ctx.lineWidth = 0.9;
-          ctx.stroke();
+          drawOrbitEllipse(factorA, 'rgba(192, 132, 252, 0.16)');
+          drawOrbitEllipse(factorB, 'rgba(253, 224, 71, 0.14)');
           ctx.restore();
         }
 
@@ -1110,48 +1112,74 @@ export default function StarfieldCanvas({
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
 
-          const drawClampedStarLabel = (text, rawX, rawY, textColor, borderColor, isHovered) => {
+          const minLabelY = 78;
+          const maxLabelY = h - 92;
+          const labelOffset = isMobile ? 32 : 38;
+          const createLabelBox = (text, starX, starY, textColor, borderColor, isHovered) => {
             const padX = isMobile ? 8 : 10;
             const pillH = isMobile ? 20 : 22;
             const textW = ctx.measureText(text).width;
             const pillW = textW + padX * 2;
-            const safeX = Math.max(pillW / 2 + 12, Math.min(w - pillW / 2 - 12, rawX));
-            const safeY = Math.max(78, Math.min(h - 92, rawY));
-
-            const rx = safeX - pillW / 2;
-            const ry = safeY - pillH / 2;
-            const r = pillH / 2;
-
-            ctx.beginPath();
-            ctx.roundRect(rx, ry, pillW, pillH, r);
-            ctx.fillStyle = isHovered ? 'rgba(13, 10, 34, 0.86)' : 'rgba(8, 6, 22, 0.62)';
-            ctx.fill();
-            ctx.strokeStyle = borderColor;
-            ctx.lineWidth = isHovered ? 1.1 : 0.75;
-            ctx.stroke();
-
-            ctx.fillStyle = textColor;
-            ctx.fillText(text, safeX, safeY + 0.5);
+            const x = Math.max(pillW / 2 + 12, Math.min(w - pillW / 2 - 12, starX));
+            const y = Math.max(minLabelY, Math.min(maxLabelY, starY + labelOffset));
+            return { text, starX, starY, textColor, borderColor, isHovered, pillW, pillH, x, y };
           };
 
           const labelA = isMobile ? '✦ ASTER' : '✦ ASTER [CLICK]';
           const labelB = isMobile ? '✦ VIIKLY' : '✦ VIIKLY [CLICK]';
-          drawClampedStarLabel(
+          const boxA = createLabelBox(
             labelA,
             starAx,
-            starAy + (isMobile ? 32 : 38),
+            starAy,
             isHoverA ? 'rgba(245, 238, 255, 0.98)' : 'rgba(216, 180, 254, 0.85)',
             isHoverA ? 'rgba(192, 132, 252, 0.72)' : 'rgba(192, 132, 252, 0.28)',
             isHoverA,
           );
-          drawClampedStarLabel(
+          const boxB = createLabelBox(
             labelB,
             starBx,
-            starBy + (isMobile ? 32 : 38),
+            starBy,
             isHoverB ? 'rgba(254, 249, 195, 0.98)' : 'rgba(253, 224, 71, 0.85)',
             isHoverB ? 'rgba(253, 224, 71, 0.72)' : 'rgba(253, 224, 71, 0.28)',
             isHoverB,
           );
+
+          // 双星接近时自动避让：优先翻转上方星标签到星体正上方，若仍相交则对称拉开垂直间距确保 0px 重叠
+          const reqX = (boxA.pillW + boxB.pillW) * 0.5 + 8;
+          const reqY = (boxA.pillH + boxB.pillH) * 0.5 + 6;
+          if (Math.abs(boxA.x - boxB.x) < reqX && Math.abs(boxA.y - boxB.y) < reqY) {
+            const topBox = boxA.starY <= boxB.starY ? boxA : boxB;
+            const botBox = topBox === boxA ? boxB : boxA;
+            topBox.y = Math.max(minLabelY, Math.min(maxLabelY, topBox.starY - labelOffset));
+            if (Math.abs(topBox.x - botBox.x) < reqX && Math.abs(botBox.y - topBox.y) < reqY) {
+              const midY = (topBox.y + botBox.y) * 0.5;
+              topBox.y = Math.max(minLabelY, midY - reqY * 0.5);
+              botBox.y = Math.min(maxLabelY, topBox.y + reqY);
+              if (botBox.y - topBox.y < reqY) {
+                topBox.y = Math.max(minLabelY, botBox.y - reqY);
+              }
+            }
+          }
+
+          const drawClampedStarLabel = (box) => {
+            const rx = box.x - box.pillW / 2;
+            const ry = box.y - box.pillH / 2;
+            const r = box.pillH / 2;
+
+            ctx.beginPath();
+            ctx.roundRect(rx, ry, box.pillW, box.pillH, r);
+            ctx.fillStyle = box.isHovered ? 'rgba(13, 10, 34, 0.86)' : 'rgba(8, 6, 22, 0.62)';
+            ctx.fill();
+            ctx.strokeStyle = box.borderColor;
+            ctx.lineWidth = box.isHovered ? 1.1 : 0.75;
+            ctx.stroke();
+
+            ctx.fillStyle = box.textColor;
+            ctx.fillText(box.text, box.x, box.y + 0.5);
+          };
+
+          drawClampedStarLabel(boxA);
+          drawClampedStarLabel(boxB);
           ctx.restore();
         }
 
