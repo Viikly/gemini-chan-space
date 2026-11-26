@@ -261,16 +261,16 @@ export default function InteractiveGeminiStage({
                 </Suspense>
               </div>
 
-              {/* 3D 就绪后的轻量控制栏：自动巡航 + 重置视角 */}
+              {/* 3D 就绪后的对称角落控制栏：左上自动巡航 · 右上重置视角，为猫耳留出 100% 居中呼吸空间 */}
               {is3dReady && (
-                <div className="absolute top-1 right-1 z-20 flex items-center gap-1.5">
+                <div className="pointer-events-none absolute inset-x-1 top-1 z-20 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     disabled={reducedMotion}
                     aria-pressed={autoOrbit}
                     onClick={() => setAutoOrbit((v) => !v)}
                     title={reducedMotion ? '已开启减弱动态效果' : '切换 3D 自动环绕巡航'}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-mono-tech backdrop-blur-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/75 whitespace-nowrap ${
+                    className={`pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-mono-tech backdrop-blur-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/75 whitespace-nowrap ${
                       reducedMotion
                         ? 'opacity-40 cursor-not-allowed bg-[#070513]/60 border-white/10 text-slate-500'
                         : autoOrbit
@@ -286,7 +286,7 @@ export default function InteractiveGeminiStage({
                     type="button"
                     onClick={() => setResetViewSeq((n) => n + 1)}
                     title="重置视角（也可双击模型归位）"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#070513]/75 hover:bg-purple-500/25 active:scale-95 border border-purple-300/25 hover:border-amber-300/45 text-[10px] font-mono-tech text-purple-200/85 hover:text-amber-100 backdrop-blur-md transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 whitespace-nowrap"
+                    className="pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#070513]/75 hover:bg-purple-500/25 active:scale-95 border border-purple-300/25 hover:border-amber-300/45 text-[10px] font-mono-tech text-purple-200/85 hover:text-amber-100 backdrop-blur-md transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 whitespace-nowrap"
                   >
                     <RotateCcw className="w-3 h-3 text-amber-300/90" />
                     <span>重置视角</span>
