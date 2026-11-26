@@ -380,22 +380,41 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
 
         {/* ================= 核心工程项目详解（领域筛选 + 全部展开 + 可展开工程拆解蓝图） ================= */}
         <section className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-amber-300/15 pb-4">
-            <div className="space-y-1">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3.5 md:gap-4 border-b border-amber-300/15 pb-4">
+            <div className="space-y-1.5">
               <div className="flex items-center gap-2.5">
                 <Cpu className="w-5 h-5 text-amber-300 shrink-0" />
                 <h2 className="font-serif-title text-2xl sm:text-3xl text-white tracking-wider whitespace-nowrap">
                   核心工程与实验档案
                 </h2>
               </div>
-              <div className="text-[10.5px] font-mono-tech tracking-[0.18em] text-amber-300/75">
-                SELECTED WORKS · SHOWING {String(visibleProjects.length).padStart(2, '0')} OF{' '}
-                {String(PROJECTS.length).padStart(2, '0')}
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-[10.5px] font-mono-tech tracking-[0.16em] sm:tracking-[0.18em] text-amber-300/75 whitespace-nowrap">
+                  <span className="sm:hidden">
+                    SELECTED WORKS · {String(visibleProjects.length).padStart(2, '0')}/
+                    {String(PROJECTS.length).padStart(2, '0')}
+                  </span>
+                  <span className="hidden sm:inline">
+                    SELECTED WORKS · SHOWING {String(visibleProjects.length).padStart(2, '0')} OF{' '}
+                    {String(PROJECTS.length).padStart(2, '0')}
+                  </span>
+                </div>
+
+                {/* 移动端右对齐全部展开/收起（与 SELECTED WORKS 同行，零孤立悬浮胶囊） */}
+                <button
+                  type="button"
+                  aria-pressed={allVisibleExpanded}
+                  onClick={toggleAllVisible}
+                  className="md:hidden inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] hover:bg-amber-400/15 border border-amber-300/25 text-[10px] font-mono-tech text-amber-200/90 tracking-wider transition-all active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+                >
+                  <ChevronsUpDown className="w-3 h-3 text-amber-300 shrink-0" />
+                  <span>{allVisibleExpanded ? '全部收起' : '全部展开'}</span>
+                </button>
               </div>
             </div>
 
-            {/* 领域筛选胶囊组 + 全部展开/收起 */}
-            <div className="flex flex-wrap items-center gap-2 self-start md:self-auto max-w-full">
+            {/* 领域筛选胶囊组 + 桌面端全部展开/收起 */}
+            <div className="flex items-center gap-2 self-start md:self-auto max-w-full">
               <div
                 role="group"
                 aria-label="按工程领域筛选项目"
@@ -433,7 +452,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
                 type="button"
                 aria-pressed={allVisibleExpanded}
                 onClick={toggleAllVisible}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-amber-400/15 border border-amber-300/22 hover:border-amber-300/45 text-[10.5px] font-mono-tech text-amber-200/90 tracking-wider transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-amber-400/15 border border-amber-300/22 hover:border-amber-300/45 text-[10.5px] font-mono-tech text-amber-200/90 tracking-wider transition-all active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
               >
                 <ChevronsUpDown className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <span>{allVisibleExpanded ? '全部收起' : '全部展开'}</span>
@@ -586,7 +605,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-amber-400/15 border border-amber-300/25 text-xs font-mono-tech text-amber-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-amber-400/15 border border-amber-300/25 hover:border-amber-300/45 text-xs font-mono-tech text-amber-100 transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>返回星轨枢纽</span>
@@ -594,7 +613,7 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
               <button
                 type="button"
                 onClick={onSwitchToAster}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-purple-500/14 hover:bg-purple-500/25 border border-purple-300/35 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-purple-500/14 hover:bg-purple-500/25 border border-purple-300/35 hover:border-purple-300/55 text-xs font-mono-tech text-purple-100 transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/80 cursor-pointer"
               >
                 <span>跃迁至 Aster 观测台</span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-purple-200" />

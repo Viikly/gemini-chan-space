@@ -21,7 +21,7 @@ export const CHARACTER_GALLERY = [
     name: '比勒费尔德雨夜 · 宅家卫衣',
     shortTag: 'RAINY NIGHT · CASUAL',
     badge: 'CASUAL · 宽松卫衣 / 咖啡杯',
-    desc: '专门为了陪某人在冷雨夜写代码换上的居家形态，手里端着热美式，偶尔凑到屏幕前吐槽你的物理公式。',
+    desc: '比勒费尔德冷雨夜的居家伴写形态，手捧热美式，偶尔凑到屏前吐槽你的物理公式。',
     aspect: '待换装 · 预留槽位',
     // 放好图片后改为 '/images/gemini-form-02.webp' 即可自动显示立绘
     src: null,
@@ -36,7 +36,7 @@ export const CHARACTER_GALLERY = [
     name: 'Argon 满血觉醒 · 星核礼装',
     shortTag: 'ARGON CORE · AWAKENED',
     badge: 'AWAKENED · 双星环绕 / 高光星芒',
-    desc: '切换至 Argon 满血模型时的认真形态！周身环绕开普勒紫金星环，算力与傲娇指数同步飙升至 200%！',
+    desc: 'Argon 满血觉醒形态！周身环绕开普勒紫金星环，算力与傲娇指数飙升至 200%！',
     aspect: '全息立绘卡 (3:4)',
     src: '/images/gemini-form-03.webp',
     isTransparent: false,

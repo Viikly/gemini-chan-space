@@ -658,7 +658,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-purple-500/15 border border-purple-300/25 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.04] hover:bg-purple-500/15 border border-purple-300/25 hover:border-purple-300/45 text-xs font-mono-tech text-purple-100 transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>返回星轨枢纽</span>
@@ -666,7 +666,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               <button
                 type="button"
                 onClick={onSwitchToViikly}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-400/12 hover:bg-amber-400/22 border border-amber-300/35 text-xs font-mono-tech text-amber-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-400/12 hover:bg-amber-400/22 border border-amber-300/35 hover:border-amber-300/55 text-xs font-mono-tech text-amber-100 transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
               >
                 <span>跃迁至 Viikly 造物局</span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-amber-300" />
@@ -737,7 +737,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                 <button
                   type="button"
                   onClick={() => openArticleAt(readingIndex - 1)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/18 border border-purple-300/25 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/18 border border-purple-300/25 hover:border-purple-300/45 text-xs font-mono-tech text-purple-100 transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>上一篇</span>
@@ -745,7 +745,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                 <button
                   type="button"
                   onClick={() => openArticleAt(readingIndex + 1)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/18 border border-purple-300/25 text-xs font-mono-tech text-purple-100 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-purple-500/18 border border-purple-300/25 hover:border-purple-300/45 text-xs font-mono-tech text-purple-100 transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
                 >
                   <span>下一篇</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -758,7 +758,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               <button
                 type="button"
                 onClick={() => setReadingIndex(null)}
-                className="px-4 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/35 border border-purple-300/40 text-xs font-mono-tech text-white transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/35 border border-purple-300/40 text-xs font-mono-tech text-white transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
               >
                 收起手记 <span className="hidden sm:inline text-purple-200/75">(Esc)</span>
               </button>
