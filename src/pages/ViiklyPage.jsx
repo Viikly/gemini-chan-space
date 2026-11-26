@@ -27,14 +27,15 @@ const LAB_TELEMETRY = [
 const FILTER_TABS = [
   { key: 'all', label: 'ALL ARCHIVES', short: 'ALL' },
   { key: 'robotics', label: 'ROBOTICS & SIM', short: 'ROBOTICS' },
-  { key: 'web', label: 'GRAPHICS & WEB', short: 'WEB & SIM' },
+  { key: 'web', label: 'GRAPHICS & WEB', short: 'WEB & 3D' },
 ];
 
 const PROJECTS = [
   {
     id: 'PROJ-01',
     domain: 'robotics',
-    title: '灵犀 X1 人形机器人硬件装调与强化学习闭环',
+    titleLead: '灵犀 X1 人形机器人',
+    titleCore: '硬件装调与强化学习闭环',
     role: 'Robotics Engineering Intern',
     period: '2025.12 — 2026.02',
     status: 'HARDWARE & SIM VERIFIED',
@@ -50,7 +51,8 @@ const PROJECTS = [
   {
     id: 'PROJ-02',
     domain: 'robotics',
-    title: 'NVIDIA Isaac Sim / Lab 具身智能仿真与手柄遥操作',
+    titleLead: 'NVIDIA Isaac Sim / Lab ',
+    titleCore: '具身智能仿真与手柄遥操作',
     role: 'Simulation & Control',
     period: '2026.01',
     status: 'LOW-LATENCY TELEOP',
@@ -66,7 +68,9 @@ const PROJECTS = [
   {
     id: 'PROJ-03',
     domain: 'web',
-    title: 'Aster & Viikly · 开普勒二体引力星穹多页站点',
+    titleLead: 'Aster & Viikly',
+    titleSep: ' · ',
+    titleCore: '开普勒二体引力星穹多页站点',
     role: 'Creator & Full-Stack Developer',
     period: '2026.11',
     status: 'IN DEVELOPMENT',
@@ -287,8 +291,14 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
                   </span>
                 </div>
 
-                <h3 className="obs-text-balance text-lg sm:text-2xl font-semibold text-white mb-2.5 leading-snug">
-                  {proj.title}
+                <h3 className="obs-text-balance text-[17px] sm:text-2xl font-semibold text-white mb-2.5 leading-snug">
+                  <span className="block sm:inline">{proj.titleLead}</span>
+                  {proj.titleSep && (
+                    <span aria-hidden="true" className="hidden sm:inline text-amber-300/60">
+                      {proj.titleSep}
+                    </span>
+                  )}
+                  <span className="block sm:inline">{proj.titleCore}</span>
                 </h3>
                 <div className="text-xs font-mono-tech text-amber-200/88 mb-4 leading-relaxed">
                   ✦ {proj.highlight}
@@ -298,9 +308,9 @@ export default function ViiklyPage({ onBack, onSwitchToAster }) {
                 </p>
 
                 {/* 工程核心参数条 */}
-                <div className="grid sm:grid-cols-3 gap-2.5 mb-5 p-3 rounded-2xl bg-[#08060f]/70 border border-amber-300/12">
+                <div className="grid sm:grid-cols-3 divide-y divide-white/[0.06] sm:divide-y-0 sm:divide-x mb-5 px-3 py-1.5 sm:p-3 rounded-2xl bg-[#08060f]/75 border border-amber-300/14">
                   {proj.metrics.map((m) => (
-                    <div key={m.k} className="px-2 py-1">
+                    <div key={m.k} className="py-2 sm:py-0.5 sm:px-3 first:sm:pl-1.5 last:sm:pr-1.5">
                       <div className="text-[9.5px] font-mono-tech tracking-[0.16em] text-slate-500">
                         {m.k}
                       </div>

@@ -345,7 +345,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
                     <span className="text-purple-400/50">·</span>
                     <span className="text-purple-200">{activeGalleryForm.badge}</span>
                   </div>
-                  <p className="text-xs sm:text-[13px] text-slate-300/90 leading-relaxed font-light">
+                  <p className="obs-text-balance text-xs sm:text-[13px] text-slate-300/90 leading-relaxed font-light">
                     {activeGalleryForm.desc}
                   </p>
                 </div>
@@ -467,6 +467,7 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
               <button
                 type="button"
                 aria-pressed={isPlaying}
+                aria-label={isPlaying ? '暂停电台动效' : '恢复电台动效'}
                 onClick={() => setIsPlaying((p) => !p)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/30 border border-purple-300/40 text-xs font-mono-tech text-white tracking-wider transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 cursor-pointer"
               >
@@ -615,7 +616,9 @@ export default function AsterPage({ onBack, onSwitchToViikly }) {
 
             <div className="space-y-4 text-sm sm:text-[15px] text-slate-200/90 leading-[1.9] font-light">
               {activeArticle.fullParagraphs.map((para) => (
-                <p key={para}>{para}</p>
+                <p key={para} className="obs-text-balance">
+                  {para}
+                </p>
               ))}
             </div>
 
