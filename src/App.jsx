@@ -41,6 +41,7 @@ export default function App() {
   const [selectedCore, setSelectedCore] = useState(null);
 
   const hubRef = useRef(null);
+  const warpCtaRef = useRef(null);
   const routeRef = useRef(route);
   useEffect(() => {
     routeRef.current = route;
@@ -254,13 +255,20 @@ export default function App() {
             handleReset();
           }
         } else if (e.key === '1') {
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
           handleSelectCore('aster');
+          requestAnimationFrame(() => warpCtaRef.current?.focus({ preventScroll: true }));
         } else if (e.key === '2') {
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
           handleSelectCore(null);
         } else if (e.key === '3') {
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
           handleSelectCore('viikly');
+          requestAnimationFrame(() => warpCtaRef.current?.focus({ preventScroll: true }));
         } else if (e.key === 'Enter' && selectedCoreRef.current) {
-          if (e.target instanceof Element && e.target.closest('button, a, [role="button"]')) {
+          const activeBtn = e.target instanceof Element ? e.target.closest('button, a, [role="button"]') : null;
+          // 若焦点停留在参考系切换胶囊或非按钮区域，直接执行跃迁；若已在其他交互按钮（如返回自由视野/子卡片）则尊重原生点击
+          if (activeBtn && !activeBtn.hasAttribute('data-frame-pill') && activeBtn !== warpCtaRef.current) {
             return;
           }
           e.preventDefault();
@@ -378,6 +386,7 @@ export default function App() {
             >
               <button
                 type="button"
+                data-frame-pill
                 aria-pressed={selectedCore === 'aster'}
                 aria-keyshortcuts="1"
                 title="切换至 Aster 紫星参考系 (快捷键 1)"
@@ -397,6 +406,7 @@ export default function App() {
 
               <button
                 type="button"
+                data-frame-pill
                 aria-pressed={selectedCore === null}
                 aria-keyshortcuts="2"
                 title="切换至双星质心自由视野 (快捷键 2)"
@@ -416,6 +426,7 @@ export default function App() {
 
               <button
                 type="button"
+                data-frame-pill
                 aria-pressed={selectedCore === 'viikly'}
                 aria-keyshortcuts="3"
                 title="切换至 Viikly 金星参考系 (快捷键 3)"
@@ -526,7 +537,9 @@ export default function App() {
                     ← 自由视野
                   </button>
                   <button
+                    ref={warpCtaRef}
                     type="button"
+                    aria-keyshortcuts="Enter"
                     onMouseEnter={preloadAster}
                     onClick={() => navigateToPage('/aster')}
                     className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-purple-500/28 hover:bg-purple-500/42 active:scale-[0.98] border border-purple-300/50 text-xs text-white tracking-widest transition-all duration-200 shadow-[0_8px_24px_-6px_rgba(168,85,247,0.45)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-200"
@@ -603,7 +616,9 @@ export default function App() {
                     ← 自由视野
                   </button>
                   <button
+                    ref={warpCtaRef}
                     type="button"
+                    aria-keyshortcuts="Enter"
                     onMouseEnter={preloadViikly}
                     onClick={() => navigateToPage('/viikly')}
                     className="inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-amber-400/24 hover:bg-amber-400/38 active:scale-[0.98] border border-amber-300/50 text-xs text-white tracking-widest transition-all duration-200 shadow-[0_8px_24px_-6px_rgba(252,211,77,0.35)] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"

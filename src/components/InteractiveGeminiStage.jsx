@@ -221,7 +221,7 @@ export default function InteractiveGeminiStage({
           {is3dActive ? (
             <>
               <div
-                className={`absolute inset-0 transition-opacity duration-200 ease-out ${
+                className={`absolute inset-0 transition-opacity duration-150 ease-out ${
                   is3dReady ? 'opacity-100' : 'opacity-0 pointer-events-none'
                 }`}
               >
@@ -241,8 +241,7 @@ export default function InteractiveGeminiStage({
                 <button
                   type="button"
                   onClick={() => setResetViewSeq((n) => n + 1)}
-                  title="重置 3D 视角（也可双击模型）"
-                  aria-label="重置 3D 视角"
+                  title="重置视角（也可双击模型归位）"
                   className="absolute top-1 right-1 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#070513]/75 hover:bg-purple-500/25 active:scale-95 border border-purple-300/25 hover:border-amber-300/45 text-[10px] font-mono-tech text-purple-200/85 hover:text-amber-100 backdrop-blur-md transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
                 >
                   <RotateCcw className="w-3 h-3 text-amber-300/90" />
