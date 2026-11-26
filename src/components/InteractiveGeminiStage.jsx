@@ -137,12 +137,12 @@ export default function InteractiveGeminiStage({
       {/* 顶部细镜面高光线 */}
       <div className="pointer-events-none absolute top-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-purple-300/55 to-transparent" />
 
-      {/* 顶部模式切换器与好感度共鸣表 */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2">
+      {/* 顶部模式切换器与好感度共鸣表（390px 窄屏单行齐平不折行） */}
+      <div className="relative z-20 flex items-center justify-between gap-1.5 sm:gap-2">
         <div
           role="group"
           aria-label="看板呈现模式切换"
-          className="inline-flex p-1 rounded-full bg-[#060411]/75 border border-white/10 backdrop-blur-xl shadow-inner"
+          className="inline-flex p-0.5 sm:p-1 rounded-full bg-[#060411]/75 border border-white/10 backdrop-blur-xl shadow-inner shrink-0"
         >
           <button
             type="button"
@@ -155,7 +155,7 @@ export default function InteractiveGeminiStage({
                 setMode('3d');
               }
             }}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono-tech whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 ${
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-mono-tech whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 ${
               !webglOK
                 ? 'opacity-40 cursor-not-allowed text-slate-500'
                 : mode === '3d'
@@ -179,7 +179,7 @@ export default function InteractiveGeminiStage({
               setMode('2.5d');
               say(DIALOGUES.idle[0]);
             }}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono-tech whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/70 cursor-pointer ${
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-mono-tech whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/70 cursor-pointer ${
               mode === '2.5d'
                 ? 'bg-purple-500/30 text-white border border-purple-300/45 shadow-[0_0_16px_rgba(168,85,247,0.28)]'
                 : 'border border-transparent text-slate-400 hover:text-purple-200'
@@ -194,7 +194,7 @@ export default function InteractiveGeminiStage({
         <div
           aria-live="polite"
           aria-label={`好感度 ${affection}%${affection >= 100 ? '，已达满共鸣' : affection >= 90 ? '，高共鸣状态' : ''}`}
-          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono-tech tabular-nums transition-all duration-300 ${
+          className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-mono-tech tabular-nums shrink-0 whitespace-nowrap transition-all duration-300 ${
             affection >= 100
               ? 'bg-gradient-to-r from-pink-500/28 via-purple-500/24 to-amber-400/28 border border-amber-300/60 text-amber-50 shadow-[0_0_20px_rgba(252,211,77,0.34),0_1px_0_rgba(255,255,255,0.2)_inset]'
               : affection >= 90
@@ -202,7 +202,7 @@ export default function InteractiveGeminiStage({
               : 'bg-pink-500/12 border border-pink-300/25 text-pink-200'
           }`}
         >
-          <Heart className="w-3.5 h-3.5 text-pink-400 fill-pink-400 animate-pulse shrink-0" />
+          <Heart className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-pink-400 fill-pink-400 animate-pulse shrink-0" />
           <span>{affection}%</span>
           {affection >= 100 ? (
             <span className="inline-flex items-center gap-0.5 pl-1 border-l border-amber-300/35 text-[9px] text-amber-200 tracking-wider whitespace-nowrap">

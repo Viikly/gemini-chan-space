@@ -645,26 +645,29 @@ export default function App() {
 
           {/* 底部星图实时遥测栏（由 StarfieldCanvas 5Hz 直写 DOM Ref，零 React 重渲染） */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-0 pointer-events-auto mt-2 sm:mt-0">
-            {/* 移动端质心自由视野专属单行实时开普勒遥测条 */}
+            {/* 移动端质心自由视野专属单行实时开普勒遥测条（非近星点折叠徽章，确保绝对光学居中） */}
             {selectedCore === null && (
-              <div className="flex sm:hidden items-center justify-center gap-2 text-[10px] font-mono-tech text-slate-300/80 tracking-[0.14em]">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-purple-400/80" />
-                <span
-                  ref={(el) => {
-                    telemetryRef.current.mobileReadoutEl = el;
-                  }}
-                >
-                  ν 000° · 1.00x v₀
-                </span>
-                <span
-                  ref={(el) => {
-                    telemetryRef.current.mobilePeriastronEl = el;
-                  }}
-                  data-active="false"
-                  className="px-1.5 py-0.5 rounded-full text-[9px] tracking-[0.12em] border border-amber-300/45 bg-amber-400/20 text-amber-200 transition-opacity duration-300 opacity-0 data-[active=true]:opacity-100"
-                >
-                  ✦ PERIASTRON
-                </span>
+              <div className="flex sm:hidden items-center justify-center w-full">
+                <div className="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-[#09071a]/65 border border-purple-300/15 backdrop-blur-md text-[10px] font-mono-tech text-slate-300/85 tracking-[0.14em]">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-purple-400/85 shrink-0" />
+                  <span
+                    ref={(el) => {
+                      telemetryRef.current.mobileReadoutEl = el;
+                    }}
+                    className="whitespace-nowrap"
+                  >
+                    ν 000° · 1.00x v₀
+                  </span>
+                  <span
+                    ref={(el) => {
+                      telemetryRef.current.mobilePeriastronEl = el;
+                    }}
+                    data-active="false"
+                    className="hidden data-[active=true]:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] tracking-[0.12em] border border-amber-300/45 bg-amber-400/20 text-amber-200 whitespace-nowrap"
+                  >
+                    ✦ PERIASTRON
+                  </span>
+                </div>
               </div>
             )}
 
