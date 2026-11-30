@@ -737,9 +737,9 @@ export default function App() {
                     className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-amber-400/16 border border-white/10 hover:border-amber-300/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 transition-all duration-200 cursor-pointer"
                   >
                     <div className="text-[9px] sm:text-[10px] font-mono-tech text-amber-300/90 mb-0.5 whitespace-nowrap">
-                      FULL-STACK AI ↗
+                      GRAPHICS &amp; WEB ↗
                     </div>
-                    <div className="text-xs font-medium text-white whitespace-nowrap">全栈 AI 造物工具</div>
+                    <div className="text-xs font-medium text-white whitespace-nowrap">图形与 Web 项目</div>
                   </button>
                 </div>
 
