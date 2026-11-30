@@ -10,6 +10,7 @@ const LOAD_TIMEOUT = 15000;
 const AMBIENT_COUNT = 44;
 const BURST_COUNT = 24;
 const BURST_DURATION = 0.85;
+const DOUBLE_CLICK_WINDOW_MS = 500;
 
 // 模块级单飞缓存 + 超时中止控制：正常切换/双挂载不触发 Abort；仅超时后清理以允许干净重试
 let cachedModelBufferPromise = null;
@@ -820,20 +821,29 @@ gl_FragColor.rgb = graded;`,
     let lastCanvasHit = null;
 
     let clickTimerId = null;
-    let lastTapInfo = null;
+    let pendingClick = null;
 
     const clearPendingClick = () => {
-      if (clickTimerId !== null) {
-        clearTimeout(clickTimerId);
-        clickTimerId = null;
-      }
+      clearTimeout(clickTimerId);
+      clickTimerId = null;
+      pendingClick = null;
+    };
+
+    const commitPendingClick = () => {
+      const click = pendingClick;
+      clearPendingClick();
+      if (!click || disposed) return;
+      lastCanvasHit = { part: click.part, point: click.point, time: performance.now() };
+      onPartRef.current?.(click.part, { clientX: click.x, clientY: click.y });
     };
 
     const onCanvasPointerDown = (e) => {
-      downInfo = { x: e.clientX, y: e.clientY, time: performance.now() };
+      if (!e.isPrimary || e.button !== 0) return;
+      downInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, time: performance.now() };
     };
 
     const onCanvasPointerUp = (e) => {
+      if (downInfo?.id !== e.pointerId) return;
       if (!downInfo || !model || !localBox) {
         downInfo = null;
         return;
@@ -842,26 +852,6 @@ gl_FragColor.rgb = graded;`,
       const elapsed = performance.now() - downInfo.time;
       downInfo = null;
       if (dist >= 5 || elapsed >= 300) return;
-
-      const now = performance.now();
-      // 鼠标双击的第二下（e.detail >= 2）直接取消首击延迟互动，仅触发双击视角归位
-      if (e.detail >= 2) {
-        clearPendingClick();
-        lastTapInfo = null;
-        return;
-      }
-
-      if (
-        e.pointerType === 'touch' &&
-        lastTapInfo &&
-        now - lastTapInfo.time < 280 &&
-        Math.hypot(e.clientX - lastTapInfo.x, e.clientY - lastTapInfo.y) < 24
-      ) {
-        clearPendingClick();
-        lastTapInfo = null;
-        pendingResetRef.current = true;
-        return;
-      }
 
       const rect = renderer.domElement.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -890,29 +880,34 @@ gl_FragColor.rgb = graded;`,
       if (h > 0.85) part = 'head';
       else if (h >= 0.62) part = front ? 'face' : 'head';
 
-      const clientX = e.clientX;
-      const clientY = e.clientY;
-      const hitPoint = hit.point.clone();
-      lastTapInfo = { x: clientX, y: clientY, time: now };
+      const now = performance.now();
+      const maxDistance = e.pointerType === 'touch' ? 24 : 5;
+      // Use the same time window to recognize a double click and defer a single click.
+      if (
+        pendingClick &&
+        pendingClick.pointerType === e.pointerType &&
+        now - pendingClick.time < DOUBLE_CLICK_WINDOW_MS &&
+        Math.hypot(e.clientX - pendingClick.x, e.clientY - pendingClick.y) < maxDistance
+      ) {
+        clearPendingClick();
+        pendingResetRef.current = true;
+        return;
+      }
 
-      clearPendingClick();
-      clickTimerId = setTimeout(() => {
-        clickTimerId = null;
-        if (disposed) return;
-        lastCanvasHit = { part, point: hitPoint, time: performance.now() };
-        onPartRef.current?.(part, { clientX, clientY });
-      }, 240);
-    };
-
-    const onCanvasDblClick = () => {
-      clearPendingClick();
-      lastTapInfo = null;
-      pendingResetRef.current = true;
+      commitPendingClick();
+      pendingClick = {
+        part,
+        point: hit.point.clone(),
+        x: e.clientX,
+        y: e.clientY,
+        pointerType: e.pointerType,
+        time: now,
+      };
+      clickTimerId = setTimeout(commitPendingClick, DOUBLE_CLICK_WINDOW_MS);
     };
 
     renderer.domElement.addEventListener('pointerdown', onCanvasPointerDown);
     renderer.domElement.addEventListener('pointerup', onCanvasPointerUp);
-    renderer.domElement.addEventListener('dblclick', onCanvasDblClick);
 
     // 10. 渲染循环与视口/后台/上下文丢失自动暂停（使用 performance.now 替代已弃用的 THREE.Clock）
     let lastFrameMs = performance.now();
@@ -1177,7 +1172,6 @@ gl_FragColor.rgb = graded;`,
       document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.domElement.removeEventListener('pointerdown', onCanvasPointerDown);
       renderer.domElement.removeEventListener('pointerup', onCanvasPointerUp);
-      renderer.domElement.removeEventListener('dblclick', onCanvasDblClick);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.removeEventListener('start', onControlStart);
